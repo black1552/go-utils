@@ -286,3 +286,23 @@ func DaysDiffAbs(date1, date2 string) (int, error) {
 func DaysFromNow(date string) (int, error) {
 	return DaysDiff(NowDate(), date)
 }
+
+// AddDaysToString 当日天数增加 N 天，返回得到的日期字符串，格式：2006-01-02
+func AddDaysToString(days int) string {
+	return time.Now().AddDate(0, 0, days).Format("2006-01-02")
+}
+
+// SubDaysToString 当日天数减少 N 天，返回得到的日期字符串，格式：2006-01-02
+func SubDaysToString(days int) string {
+	return time.Now().AddDate(0, 0, -days).Format("2006-01-02")
+}
+
+// AddDaysToTime 当日天数增加 N 天，返回得到的日期时间字符串，格式：2006-01-02 15:04:05
+func AddDaysToTime(days int) string {
+	return time.Now().AddDate(0, 0, days).Format("2006-01-02 15:04:05")
+}
+
+// SubDaysToTime 当日天数减少 N 天，返回得到的日期时间字符串，格式：2006-01-02 15:04:05
+func SubDaysToTime(days int) string {
+	return time.Now().AddDate(0, 0, -days).Format("2006-01-02 15:04:05")
+}
