@@ -11,7 +11,7 @@ import (
 
 	"github.com/black1552/go-utils/log"
 
-	"github.com/black1552/gin-base/pool"
+	"github.com/black1552/go-utils/pool"
 	"github.com/gogf/gf/v2/encoding/gjson"
 	"github.com/gogf/gf/v2/os/gctx"
 	"github.com/gogf/gf/v2/os/gtime"
