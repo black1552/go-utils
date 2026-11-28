@@ -28,14 +28,14 @@ func NewSQLitePool() (*SQLitePool, error) {
 	defer cancel()
 	// 检查数据库连接是否正常
 	if db.Db == nil {
-		return nil, fmt.Errorf("database connection is not initialized")
+		return nil, fmt.Errorf("数据库连接未初始化")
 	}
 
 	// 自动迁移ConnectionInfo模型
 	err := db.Db.AutoMigrate(&ConnectionInfo{})
 	if err != nil {
 		cancel()
-		return nil, fmt.Errorf("failed to migrate connection info model: %w", err)
+		return nil, fmt.Errorf("迁移连接信息模型失败：%w", err)
 	}
 
 	return &SQLitePool{
@@ -61,7 +61,7 @@ func (p *SQLitePool) Add(conn *ConnectionInfo) error {
 	// 存储到SQLite
 	result := p.db.Create(conn)
 	if result.Error != nil {
-		return fmt.Errorf("failed to store connection: %w", result.Error)
+		return fmt.Errorf("存储连接失败：%w", result.Error)
 	}
 
 	// 更新内存缓存
@@ -86,7 +86,7 @@ func (p *SQLitePool) Get(connID string) (*ConnectionInfo, error) {
 		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("failed to get connection: %w", result.Error)
+		return nil, fmt.Errorf("获取连接失败：%w", result.Error)
 	}
 
 	// 更新内存缓存
@@ -105,7 +105,7 @@ func (p *SQLitePool) Remove(connID string) error {
 	// 从SQLite删除
 	result := p.db.Delete(&ConnectionInfo{}, "id = ?", connID)
 	if result.Error != nil {
-		return fmt.Errorf("failed to remove connection: %w", result.Error)
+		return fmt.Errorf("移除连接失败：%w", result.Error)
 	}
 
 	// 从内存缓存删除
@@ -121,7 +121,7 @@ func (p *SQLitePool) Update(conn *ConnectionInfo) error {
 	// 存储到SQLite
 	result := p.db.Save(conn)
 	if result.Error != nil {
-		return fmt.Errorf("failed to update connection: %w", result.Error)
+		return fmt.Errorf("更新连接失败：%w", result.Error)
 	}
 
 	// 更新内存缓存
@@ -147,7 +147,7 @@ func (p *SQLitePool) GetAll() ([]*ConnectionInfo, error) {
 	var conns []*ConnectionInfo
 	result := p.db.Find(&conns)
 	if result.Error != nil {
-		return nil, fmt.Errorf("failed to get all connections: %w", result.Error)
+		return nil, fmt.Errorf("获取所有连接失败：%w", result.Error)
 	}
 
 	// 更新内存缓存
@@ -192,7 +192,7 @@ func (p *SQLitePool) Count() (int, error) {
 	var count int64
 	result := p.db.Model(&ConnectionInfo{}).Count(&count)
 	if result.Error != nil {
-		return 0, fmt.Errorf("failed to count connections: %w", result.Error)
+		return 0, fmt.Errorf("统计连接数量失败：%w", result.Error)
 	}
 
 	return int(count), nil
@@ -218,7 +218,7 @@ func (p *SQLitePool) GetAllConnIDs() ([]string, error) {
 	var conns []*ConnectionInfo
 	result := p.db.Where("is_active = ?", true).Find(&conns)
 	if result.Error != nil {
-		return nil, fmt.Errorf("failed to get all connection IDs: %w", result.Error)
+		return nil, fmt.Errorf("获取所有连接ID失败：%w", result.Error)
 	}
 
 	ids := make([]string, 0, len(conns))

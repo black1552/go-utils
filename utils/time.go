@@ -168,11 +168,11 @@ func MonthEnd() time.Time {
 func BetweenTimes(startStr, endStr string) (time.Duration, error) {
 	start, err := ParseToTime(startStr)
 	if err != nil {
-		return 0, fmt.Errorf("起始时间%s", err)
+		return 0, fmt.Errorf("解析起始时间失败：%s", err)
 	}
 	end, err := ParseToTime(endStr)
 	if err != nil {
-		return 0, fmt.Errorf("结束时间%s", err)
+		return 0, fmt.Errorf("解析结束时间失败：%s", err)
 	}
 	return end.Sub(start), nil
 }
@@ -261,11 +261,11 @@ func daysDiff(a, b time.Time) int {
 func DaysDiff(date1, date2 string) (int, error) {
 	t1, err := ParseToTime(date1)
 	if err != nil {
-		return 0, fmt.Errorf("日期一%s", err)
+		return 0, fmt.Errorf("解析日期一失败：%s", err)
 	}
 	t2, err := ParseToTime(date2)
 	if err != nil {
-		return 0, fmt.Errorf("日期二%s", err)
+		return 0, fmt.Errorf("解析日期二失败：%s", err)
 	}
 	return daysDiff(t1, t2), nil
 }

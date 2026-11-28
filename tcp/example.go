@@ -29,7 +29,7 @@ func Example() {
 		fmt.Printf("收到连接[%s]的消息：%s\n", conn.Id, string(msg.Data))
 
 		// 回显消息
-		return server.SendTo(conn.Id, []byte(fmt.Sprintf("Echo: %s", msg.Data)))
+		return server.SendTo(conn.Id, []byte(fmt.Sprintf("回声：%s", msg.Data)))
 	})
 
 	// 启动服务器

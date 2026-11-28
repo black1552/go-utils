@@ -172,7 +172,7 @@ func NewManager(config *Config) (*Manager, error) {
 	// 初始化SQLite连接池
 	sqlitePool, err := pool.NewSQLitePool()
 	if err != nil {
-		return nil, fmt.Errorf("failed to create sqlite pool: %w", err)
+		return nil, fmt.Errorf("创建SQLite连接池失败：%w", err)
 	}
 
 	return &Manager{
@@ -277,9 +277,9 @@ func (m *Manager) Upgrade(w http.ResponseWriter, r *http.Request, connID string)
 // ReadPump 读取客户端消息（持续运行）
 func (c *Connection) ReadPump() {
 	defer func() {
-		// 发生panic时关闭连接
+		// 发生异常时关闭连接
 		if err := recover(); err != nil {
-			log.Infof("连接[%s]读消息协程panic：%v", c.connID, err)
+			log.Infof("连接[%s]读消息协程发生异常：%v", c.connID, err)
 		}
 		// 关闭连接并清理
 		c.Close(fmt.Errorf("读消息协程退出"))
@@ -294,7 +294,7 @@ func (c *Connection) ReadPump() {
 			// 设置读超时（每次读取前重置，防止长时间无消息超时）
 			err := c.conn.SetReadDeadline(time.Now().Add(c.manager.config.ReadTimeout))
 			if err != nil {
-				log.Error(err)
+				log.Errorf("设置读超时失败：%v", err)
 			}
 			// 读取客户端消息
 			msgType, data, err := c.conn.ReadMessage()
@@ -343,7 +343,7 @@ func (c *Connection) ReadPump() {
 				// 心跳消息：重置重试次数 + 发送心跳信号 + 重置读超时
 				js, err := gjson.Encode(&Msg[any]{c.manager.config.HeartbeatValue, nil, gtime.Timestamp()})
 				if err != nil {
-					log.Infof("[心跳] 客户端[%s]json编码失败", c.connID)
+					log.Infof("[心跳] 客户端[%s]JSON编码失败", c.connID)
 					continue
 				}
 				err = c.Send(js)
@@ -372,7 +372,7 @@ type Msg[T any] struct {
 func (c *Connection) WritePump() {
 	defer func() {
 		if err := recover(); err != nil {
-			log.Infof("连接[%s]写消息协程panic：%v", c.connID, err)
+			log.Infof("连接[%s]写消息协程发生异常：%v", c.connID, err)
 		}
 	}()
 
@@ -384,7 +384,7 @@ func (c *Connection) WritePump() {
 func (c *Connection) Heartbeat() {
 	defer func() {
 		if err := recover(); err != nil {
-			log.Infof("连接[%s]心跳协程panic：%v", c.connID, err)
+			log.Infof("连接[%s]心跳协程发生异常：%v", c.connID, err)
 		}
 	}()
 	c.heartbeatTime.Start()

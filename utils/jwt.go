@@ -8,8 +8,8 @@ import (
 )
 
 var (
-	ErrTokenInvalid = errors.New("token无效")
-	ErrTokenExpired = errors.New("token已过期")
+	ErrTokenInvalid = errors.New("令牌无效")
+	ErrTokenExpired = errors.New("令牌已过期")
 )
 
 // JWTClaims JWT声明

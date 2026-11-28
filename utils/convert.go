@@ -591,10 +591,10 @@ func ConvMaps(v any) []map[string]any {
 func ConvMapToMap(from any, to any) error {
 	rv := reflect.ValueOf(to)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return fmt.Errorf("utils.ConvMapToMap: to 必须是非 nil 的 map 指针")
+		return fmt.Errorf("utils.ConvMapToMap: 目标参数必须是非 nil 的 map 指针")
 	}
 	if rv.Elem().Kind() != reflect.Map {
-		return fmt.Errorf("utils.ConvMapToMap: to 必须指向 map，当前为 %s", rv.Elem().Type())
+		return fmt.Errorf("utils.ConvMapToMap: 目标参数必须指向 map，当前为 %s", rv.Elem().Type())
 	}
 	m := ConvMapDeep(from)
 	if m == nil {
@@ -613,11 +613,11 @@ func ConvMapToMap(from any, to any) error {
 func ConvStruct(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return fmt.Errorf("utils.ConvStruct: pointer 必须是非 nil 的结构体指针")
+		return fmt.Errorf("utils.ConvStruct: 目标参数必须是非 nil 的结构体指针")
 	}
 	dst := rv.Elem()
 	if dst.Kind() != reflect.Struct {
-		return fmt.Errorf("utils.ConvStruct: pointer 必须指向结构体，当前为 %s", dst.Type())
+		return fmt.Errorf("utils.ConvStruct: 目标参数必须指向结构体，当前为 %s", dst.Type())
 	}
 	return convAssign(params, dst)
 }
@@ -629,11 +629,11 @@ func ConvStruct(params any, pointer any) error {
 func ConvStructs(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return fmt.Errorf("utils.ConvStructs: pointer 必须是非 nil 的切片指针")
+		return fmt.Errorf("utils.ConvStructs: 目标参数必须是非 nil 的切片指针")
 	}
 	sliceVal := rv.Elem()
 	if sliceVal.Kind() != reflect.Slice {
-		return fmt.Errorf("utils.ConvStructs: pointer 必须指向切片，当前为 %s", sliceVal.Type())
+		return fmt.Errorf("utils.ConvStructs: 目标参数必须指向切片，当前为 %s", sliceVal.Type())
 	}
 	items, ok := convToSliceAny(params)
 	if !ok {
@@ -668,7 +668,7 @@ func ConvStructs(params any, pointer any) error {
 func ConvScan(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
-		return fmt.Errorf("utils.ConvScan: pointer 必须是非 nil 指针")
+		return fmt.Errorf("utils.ConvScan: 目标参数必须是非 nil 指针")
 	}
 	dst := rv.Elem()
 	switch dst.Kind() {

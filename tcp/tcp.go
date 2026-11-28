@@ -45,7 +45,7 @@ func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
 	// 初始化SQLite连接池
 	sqlitePool, err := pool.NewSQLitePool()
 	if err != nil {
-		return nil, fmt.Errorf("failed to create sqlite connPool: %w", err)
+		return nil, fmt.Errorf("创建SQLite连接池失败：%w", err)
 	}
 
 	connPool := &ConnectionPool{
@@ -145,7 +145,7 @@ func (s *TCPServer) handleConnection(conn *gtcp.Conn) {
 func (s *TCPServer) receiveMessages(conn *TcpConnection) {
 	defer func() {
 		if err := recover(); err != nil {
-			log.Errorf("接收消息协程发生panic：%v", err)
+			log.Errorf("接收消息协程发生异常：%v", err)
 		}
 		s.Connection.Remove(conn.Id)
 		err := conn.Server.Close()
@@ -261,7 +261,7 @@ func (s *TCPServer) parseMessageFrames(conn *TcpConnection) {
 func (s *TCPServer) SendTo(connID string, data []byte) error {
 	conn := s.Connection.Get(connID)
 	if conn == nil {
-		return fmt.Errorf("connection not found: %s", connID)
+		return fmt.Errorf("连接不存在：%s", connID)
 	}
 	return s.sendMessage(conn, data)
 }
@@ -323,7 +323,7 @@ func (s *TCPServer) sendMessage(conn *TcpConnection, data []byte) error {
 func (s *TCPServer) Kick(connID string) error {
 	conn := s.Connection.Get(connID)
 	if conn == nil {
-		return fmt.Errorf("connection not found: %s", connID)
+		return fmt.Errorf("连接不存在：%s", connID)
 	}
 
 	// 关闭连接

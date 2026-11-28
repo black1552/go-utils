@@ -68,11 +68,12 @@ var (
 	initMu sync.Mutex // 用于保护初始化过程的互斥锁
 )
 
-// DirNames 返回给定目录 `path` 的子文件名。// 注意返回的名称不是绝对路径。
+// DirNames 返回给定目录 `path` 下的子文件名。
+// 注意，返回的名称不是绝对路径。
 func DirNames(path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		err = errors.Wrapf(err, `os.Open failed for name "%s"`, path)
+		err = errors.Wrapf(err, `os.Open 打开 "%s" 失败`, path)
 	}
 	if err != nil {
 		return nil, err
@@ -80,13 +81,14 @@ func DirNames(path string) ([]string, error) {
 	list, err := f.Readdirnames(-1)
 	_ = f.Close()
 	if err != nil {
-		err = errors.Wrapf(err, `Read dir files failed from path "%s"`, path)
+		err = errors.Wrapf(err, `读取目录 "%s" 失败`, path)
 		return nil, err
 	}
 	return list, nil
 }
 
-// IsDir 检查给定的 `path` 是否为目录。// 注意，如果 `path` 不存在，它会返回 false。
+// IsDir 检查给定的 `path` 是否为目录。
+// 注意，如果 `path` 不存在，则返回 false。
 func IsDir(path string) bool {
 	s, err := os.Stat(path)
 	if err != nil {
@@ -95,7 +97,7 @@ func IsDir(path string) bool {
 	return s.IsDir()
 }
 
-// Exists checks whether given `path` exist.
+// Exists 检查给定的 `path` 是否存在。
 func Exists(path string) bool {
 	if stat, err := os.Stat(path); stat != nil && !os.IsNotExist(err) {
 		return true
@@ -165,7 +167,8 @@ func cleanOldLogs(days int) {
 	}
 }
 
-// Pwd 返回当前工作目录的绝对路径。// 注意，如果获取当前工作目录失败，它将返回空字符串。
+// Pwd 返回当前工作目录的绝对路径。
+// 注意，如果获取当前工作目录失败，则返回空字符串。
 func Pwd() string {
 	path, err := os.Getwd()
 	if err != nil {
@@ -183,10 +186,10 @@ func checkAndRotateLogFile() {
 		logs.filePath = filepath.Join(logs.logPath, fmt.Sprintf("log-%s.log", logs.currentDate))
 		logs.fileLogger = &lumberjack.Logger{
 			Filename:   logs.filePath,
-			MaxSize:    2,     // 单个文件最大 10MB
+			MaxSize:    2,     // 单个文件最大 2MB
 			MaxBackups: 5,     // 最多保留 5 个备份
 			MaxAge:     30,    // 保留 30 天
-			Compress:   false, // 启用压缩
+			Compress:   false, // 不启用压缩
 		}
 		// 创建新的 writer
 		multiWriter := &logWriter{
@@ -255,44 +258,44 @@ func init() {
 
 func (s *sLogger) Info(v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[INFO]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[信息]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
 func (s *sLogger) Infof(format string, v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[INFO]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[信息]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
 func (s *sLogger) Error(v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[ERROR]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[错误]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
 	msg := fmt.Sprint(v...)
 	s.sysLog.Println(msg, strings.TrimSpace(string(debug.Stack())))
 }
 func (s *sLogger) Errorf(format string, v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[ERROR]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[错误]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
 	msg := fmt.Sprintf(format, v...)
 	s.sysLog.Println(msg, strings.TrimSpace(string(debug.Stack())))
 }
 func (s *sLogger) Warn(v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[WARN]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[警告]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
 func (s *sLogger) Warnf(format string, v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[WARN]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[警告]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
 func (s *sLogger) Debug(v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[DEBUG]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[调试]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
 func (s *sLogger) Debugf(format string, v ...any) {
 	//Init()
-	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[DEBUG]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
+	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[调试]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
 
