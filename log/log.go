@@ -48,6 +48,12 @@ type logWriter struct {
 	file    io.Writer
 }
 
+// Write 将日志内容同时写入控制台和日志文件，实现 io.Writer 接口。
+//
+// 示例：
+//
+//	w := &logWriter{console: os.Stdout, file: logs.fileLogger}
+//	_, _ = w.Write([]byte("日志内容"))
 func (w *logWriter) Write(p []byte) (n int, err error) {
 	// 控制台输出保留颜色
 	_, err = w.console.Write(p)
@@ -70,6 +76,10 @@ var (
 
 // DirNames 返回给定目录 `path` 下的子文件名。
 // 注意，返回的名称不是绝对路径。
+//
+// 示例：
+//
+//	names, err := log.DirNames("./logs")
 func DirNames(path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -89,6 +99,10 @@ func DirNames(path string) ([]string, error) {
 
 // IsDir 检查给定的 `path` 是否为目录。
 // 注意，如果 `path` 不存在，则返回 false。
+//
+// 示例：
+//
+//	ok := log.IsDir("./logs")
 func IsDir(path string) bool {
 	s, err := os.Stat(path)
 	if err != nil {
@@ -98,6 +112,10 @@ func IsDir(path string) bool {
 }
 
 // Exists 检查给定的 `path` 是否存在。
+//
+// 示例：
+//
+//	ok := log.Exists("./logs")
 func Exists(path string) bool {
 	if stat, err := os.Stat(path); stat != nil && !os.IsNotExist(err) {
 		return true
@@ -169,6 +187,10 @@ func cleanOldLogs(days int) {
 
 // Pwd 返回当前工作目录的绝对路径。
 // 注意，如果获取当前工作目录失败，则返回空字符串。
+//
+// 示例：
+//
+//	dir := log.Pwd()
 func Pwd() string {
 	path, err := os.Getwd()
 	if err != nil {
@@ -204,6 +226,10 @@ func checkAndRotateLogFile() {
 }
 
 // Date 返回当前日期，格式为字符串，例如 "2006-01-02"。
+//
+// 示例：
+//
+//	date := log.Date()
 func Date() string {
 	return time.Now().Format("2006-01-02")
 }
@@ -256,55 +282,121 @@ func init() {
 	cleanOldLogs(30)
 }
 
+// Info 输出信息级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Info("服务启动成功")
 func (s *sLogger) Info(v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[信息]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
+
+// Infof 按指定格式输出信息级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Infof("端口：%d", 8080)
 func (s *sLogger) Infof(format string, v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[信息]%s ", time.Now().Format("2006-01-02 15:04:05"), Green, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
+
+// Error 输出错误级别日志，并附带调用堆栈。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Error("数据库连接失败")
 func (s *sLogger) Error(v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[错误]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
 	msg := fmt.Sprint(v...)
 	s.sysLog.Println(msg, strings.TrimSpace(string(debug.Stack())))
 }
+
+// Errorf 按指定格式输出错误级别日志，并附带调用堆栈。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Errorf("读取配置失败：%v", err)
 func (s *sLogger) Errorf(format string, v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[错误]%s ", time.Now().Format("2006-01-02 15:04:05"), Red, Reset))
 	msg := fmt.Sprintf(format, v...)
 	s.sysLog.Println(msg, strings.TrimSpace(string(debug.Stack())))
 }
+
+// Warn 输出警告级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Warn("磁盘空间不足")
 func (s *sLogger) Warn(v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[警告]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
+
+// Warnf 按指定格式输出警告级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Warnf("内存使用率：%.1f%%", 85.5)
 func (s *sLogger) Warnf(format string, v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[警告]%s ", time.Now().Format("2006-01-02 15:04:05"), Yellow, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
+
+// Debug 输出调试级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Debug("调试信息", 42)
 func (s *sLogger) Debug(v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[调试]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
 	s.sysLog.Println(fmt.Sprint(v...))
 }
+
+// Debugf 按指定格式输出调试级别日志。
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Debugf("请求耗时：%dms", 120)
 func (s *sLogger) Debugf(format string, v ...any) {
 	//Init()
 	s.sysLog.SetPrefix(fmt.Sprintf("[%s] %s[调试]%s ", time.Now().Format("2006-01-02 15:04:05"), Blue, Reset))
 	s.sysLog.Println(fmt.Sprintf(format, v...))
 }
 
+// Info 输出信息级别日志。
+//
+// 示例：
+//
+//	log.Info("服务启动成功")
 func Info(v ...any) {
 	if logs == nil {
 		//Init()
 	}
 	logs.Info(v...)
 }
+
+// Infof 按指定格式输出信息级别日志。
+//
+// 示例：
+//
+//	log.Infof("端口：%d", 8080)
 func Infof(format string, v ...any) {
 	if logs == nil {
 		//Init()
@@ -312,6 +404,11 @@ func Infof(format string, v ...any) {
 	logs.Infof(format, v...)
 }
 
+// Error 输出错误级别日志，并附带调用堆栈。
+//
+// 示例：
+//
+//	log.Error("数据库连接失败")
 func Error(v ...any) {
 	if logs == nil {
 		//Init()
@@ -319,6 +416,11 @@ func Error(v ...any) {
 	logs.Error(v...)
 }
 
+// Errorf 按指定格式输出错误级别日志，并附带调用堆栈。
+//
+// 示例：
+//
+//	log.Errorf("读取配置失败：%v", err)
 func Errorf(format string, v ...any) {
 	if logs == nil {
 		//Init()
@@ -326,6 +428,11 @@ func Errorf(format string, v ...any) {
 	logs.Errorf(format, v...)
 }
 
+// Warn 输出警告级别日志。
+//
+// 示例：
+//
+//	log.Warn("磁盘空间不足")
 func Warn(v ...any) {
 	if logs == nil {
 		//Init()
@@ -333,6 +440,11 @@ func Warn(v ...any) {
 	logs.Warn(v...)
 }
 
+// Warnf 按指定格式输出警告级别日志。
+//
+// 示例：
+//
+//	log.Warnf("内存使用率：%.1f%%", 85.5)
 func Warnf(format string, v ...any) {
 	if logs == nil {
 		//Init()
@@ -340,6 +452,11 @@ func Warnf(format string, v ...any) {
 	logs.Warnf(format, v...)
 }
 
+// Debugf 按指定格式输出调试级别日志。
+//
+// 示例：
+//
+//	log.Debugf("请求耗时：%dms", 120)
 func Debugf(format string, v ...any) {
 	if logs == nil {
 		//Init()
@@ -347,6 +464,11 @@ func Debugf(format string, v ...any) {
 	logs.Debugf(format, v...)
 }
 
+// Debug 输出调试级别日志。
+//
+// 示例：
+//
+//	log.Debug("调试信息", 42)
 func Debug(v ...any) {
 	if logs == nil {
 		//Init()
@@ -355,6 +477,11 @@ func Debug(v ...any) {
 }
 
 // GetLogger 返回自定义日志器实例，实现 ILogger 接口
+//
+// 示例：
+//
+//	logger := log.GetLogger()
+//	logger.Info("服务启动成功")
 func GetLogger() ILogger {
 	//Init()
 	return logs

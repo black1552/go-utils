@@ -9,12 +9,12 @@ import "reflect"
 // 函数名带 Value 后缀，是为了不与 file.go 中判断文件/目录是否为空的
 // IsEmpty(path string) 冲突。
 
-// isNilInterface 由需要自定义 nil 判断的类型实现，例如 gvar.Var。
+// isNilInterface 由需要自定义 nil 判断的类型实现，例如 variable.Var。
 type isNilInterface interface {
 	IsNil() bool
 }
 
-// isEmptyInterface 由需要自定义空值判断的类型实现，例如 gvar.Var。
+// isEmptyInterface 由需要自定义空值判断的类型实现，例如 variable.Var。
 type isEmptyInterface interface {
 	IsEmpty() bool
 }

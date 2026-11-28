@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,8 +37,19 @@ var (
 	selfPath = ""
 )
 
+// 初始化时记录当前可执行文件路径，使 SelfPath/SelfName/SelfDir 可用。
+func init() {
+	if path, err := os.Executable(); err == nil {
+		selfPath = path
+	}
+}
+
 // Mkdir 按给定路径 `path` 递归创建目录。
 // 建议参数 `path` 使用绝对路径，而不是相对路径。
+//
+// 示例：
+//
+//	err := utils.Mkdir("data/logs") // err 为 nil 表示创建成功
 func Mkdir(path string) (err error) {
 	if err = os.MkdirAll(path, os.ModePerm); err != nil {
 		err = errors.Wrapf(err, `os.MkdirAll 为路径 "%s" 创建目录失败，权限为 "%d"`, path, os.ModePerm)
@@ -47,6 +60,11 @@ func Mkdir(path string) (err error) {
 
 // Create 按给定路径 `path` 递归创建文件。
 // 建议参数 `path` 使用绝对路径。
+//
+// 示例：
+//
+//	file, err := utils.Create("data/app.log") // 目录不存在时自动创建
+//	_ = file.Close()
 func Create(path string) (*os.File, error) {
 	dir := Dir(path)
 	if !Exists(dir) {
@@ -62,6 +80,11 @@ func Create(path string) (*os.File, error) {
 }
 
 // Open 以只读方式打开文件/目录。
+//
+// 示例：
+//
+//	file, err := utils.Open("data/app.log") // 以只读方式打开
+//	_ = file.Close()
 func Open(path string) (*os.File, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -72,6 +95,11 @@ func Open(path string) (*os.File, error) {
 
 // OpenFile 使用自定义的 `flag` 和 `perm` 打开文件/目录。
 // 参数 `flag` 形如：O_RDONLY、O_RDWR、O_RDWR|O_CREATE|O_TRUNC 等。
+//
+// 示例：
+//
+//	file, err := utils.OpenFile("data/app.log", os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+//	_ = file.Close()
 func OpenFile(path string, flag int, perm os.FileMode) (*os.File, error) {
 	file, err := os.OpenFile(path, flag, perm)
 	if err != nil {
@@ -83,6 +111,11 @@ func OpenFile(path string, flag int, perm os.FileMode) (*os.File, error) {
 // OpenWithFlag 使用默认权限和自定义的 `flag` 打开文件/目录。
 // 默认 `perm` 为 0666。
 // 参数 `flag` 形如：O_RDONLY、O_RDWR、O_RDWR|O_CREATE|O_TRUNC 等。
+//
+// 示例：
+//
+//	file, err := utils.OpenWithFlag("data/app.log", os.O_WRONLY|os.O_APPEND)
+//	_ = file.Close()
 func OpenWithFlag(path string, flag int) (*os.File, error) {
 	file, err := OpenFile(path, flag, DefaultPermOpen)
 	if err != nil {
@@ -94,6 +127,11 @@ func OpenWithFlag(path string, flag int) (*os.File, error) {
 // OpenWithFlagPerm 使用自定义的 `flag` 和 `perm` 打开文件/目录。
 // 参数 `flag` 形如：O_RDONLY、O_RDWR、O_RDWR|O_CREATE|O_TRUNC 等。
 // 参数 `perm` 形如：0600、0666、0777 等。
+//
+// 示例：
+//
+//	file, err := utils.OpenWithFlagPerm("data/secret.txt", os.O_WRONLY|os.O_CREATE, 0600)
+//	_ = file.Close()
 func OpenWithFlagPerm(path string, flag int, perm os.FileMode) (*os.File, error) {
 	file, err := OpenFile(path, flag, perm)
 	if err != nil {
@@ -103,6 +141,10 @@ func OpenWithFlagPerm(path string, flag int, perm os.FileMode) (*os.File, error)
 }
 
 // Join 使用当前系统的文件分隔符连接字符串数组中的多个路径。
+//
+// 示例：
+//
+//	p := utils.Join("data", "logs", "app.log") // 形如 "data/logs/app.log"，分隔符随系统
 func Join(paths ...string) string {
 	var s string
 	for _, path := range paths {
@@ -115,6 +157,10 @@ func Join(paths ...string) string {
 }
 
 // Exists 检查给定的 `path` 是否存在。
+//
+// 示例：
+//
+//	ok := utils.Exists("data/config.yaml") // true 表示存在
 func Exists(path string) bool {
 	if stat, err := os.Stat(path); stat != nil && !os.IsNotExist(err) {
 		return true
@@ -124,6 +170,10 @@ func Exists(path string) bool {
 
 // IsDir 检查给定的 `path` 是否为目录。
 // 注意，如果 `path` 不存在，则返回 false。
+//
+// 示例：
+//
+//	ok := utils.IsDir("data") // 存在且为目录时返回 true
 func IsDir(path string) bool {
 	s, err := os.Stat(path)
 	if err != nil {
@@ -134,6 +184,10 @@ func IsDir(path string) bool {
 
 // Pwd 返回当前工作目录的绝对路径。
 // 注意，如果获取当前工作目录失败，则返回空字符串。
+//
+// 示例：
+//
+//	dir := utils.Pwd() // 当前工作目录的绝对路径
 func Pwd() string {
 	path, err := os.Getwd()
 	if err != nil {
@@ -144,6 +198,10 @@ func Pwd() string {
 
 // Chdir 将当前工作目录更改为指定的目录。
 // 如果发生错误，它将是 *PathError 类型。
+//
+// 示例：
+//
+//	err := utils.Chdir("data") // 将当前工作目录切换到 data
 func Chdir(dir string) (err error) {
 	err = os.Chdir(dir)
 	if err != nil {
@@ -154,6 +212,10 @@ func Chdir(dir string) (err error) {
 
 // IsFile 检查给定的 `path` 是否是文件，这意味着它不是目录。
 // 请注意，如果 `path` 不存在，它会返回 false。
+//
+// 示例：
+//
+//	ok := utils.IsFile("config.yaml") // 存在且不是目录时返回 true
 func IsFile(path string) bool {
 	s, err := Stat(path)
 	if err != nil {
@@ -164,6 +226,11 @@ func IsFile(path string) bool {
 
 // Stat 返回描述指定文件的 FileInfo。
 // 如果发生错误，它将是 *PathError 类型。
+//
+// 示例：
+//
+//	info, err := utils.Stat("config.yaml")
+//	modTime := info.ModTime() // 文件最后修改时间（time.Time）
 func Stat(path string) (os.FileInfo, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -174,6 +241,10 @@ func Stat(path string) (os.FileInfo, error) {
 
 // Move 将 `src` 重命名（移动）到 `dst` 路径。
 // 如果 `dst` 已存在且不是目录，它将被替换。
+//
+// 示例：
+//
+//	err := utils.Move("data/app.log", "data/app.log.bak") // 重命名或移动，目标存在时被替换
 func Move(src string, dst string) (err error) {
 	err = os.Rename(src, dst)
 	if err != nil {
@@ -184,12 +255,20 @@ func Move(src string, dst string) (err error) {
 
 // Rename 是 Move 的别名。
 // 参见 Move。
+//
+// 示例：
+//
+//	err := utils.Rename("config.yaml", "config.bak.yaml") // 等价于 utils.Move
 func Rename(src string, dst string) error {
 	return Move(src, dst)
 }
 
 // DirNames 返回给定目录 `path` 的子文件名。
 // 注意返回的名称不是绝对路径。
+//
+// 示例：
+//
+//	names, err := utils.DirNames("data") // 仅名称，如 []string{"app.log", "config.yaml"}
 func DirNames(path string) ([]string, error) {
 	f, err := Open(path)
 	if err != nil {
@@ -209,6 +288,11 @@ func DirNames(path string) ([]string, error) {
 // 模式可以描述分层名称，例如 /usr/*/bin/ed（假设分隔符是 '/'）。
 //
 // Glob 会忽略文件系统错误，例如读取目录时的 I/O 错误。唯一可能返回的错误是 ErrBadPattern，当模式格式错误时返回。
+//
+// 示例：
+//
+//	list, err := utils.Glob("data/*.log")         // 返回匹配的完整路径
+//	names, err := utils.Glob("data/*.log", true)  // 仅返回文件名
 func Glob(pattern string, onlyNames ...bool) ([]string, error) {
 	list, err := filepath.Glob(pattern)
 	if err != nil {
@@ -226,6 +310,10 @@ func Glob(pattern string, onlyNames ...bool) ([]string, error) {
 }
 
 // RemoveFile 删除指定的文件或（空）目录。
+//
+// 示例：
+//
+//	err := utils.RemoveFile("data/app.log") // 删除单个文件或空目录
 func RemoveFile(path string) (err error) {
 	if err = os.Remove(path); err != nil {
 		err = errors.Wrapf(err, `os.Remove 删除路径 "%s" 失败`, path)
@@ -237,6 +325,10 @@ func RemoveFile(path string) (err error) {
 // 它会删除它能删除的所有内容，但会返回它遇到的第一个错误。
 // 如果路径不存在，RemoveAll
 // 返回 nil（没有错误）。
+//
+// 示例：
+//
+//	err := utils.RemoveAll("data/cache") // 递归删除目录及其内容
 func RemoveAll(path string) (err error) {
 	if err = os.RemoveAll(path); err != nil {
 		err = errors.Wrapf(err, `os.RemoveAll 处理路径 "%s" 失败`, path)
@@ -245,6 +337,10 @@ func RemoveAll(path string) (err error) {
 }
 
 // IsReadable 检查给定的 `path` 是否可读。
+//
+// 示例：
+//
+//	ok := utils.IsReadable("config.yaml") // 可读时返回 true
 func IsReadable(path string) bool {
 	result := true
 	file, err := os.OpenFile(path, os.O_RDONLY, DefaultPermOpen)
@@ -260,6 +356,10 @@ func IsReadable(path string) bool {
 // IsWritable 检查给定的 `path` 是否可写。
 //
 // TODO 提高性能；使用 golang.org/x/sys 实现跨平台
+//
+// 示例：
+//
+//	ok := utils.IsWritable("data") // 目录可写时返回 true
 func IsWritable(path string) bool {
 	result := true
 	if IsDir(path) {
@@ -286,6 +386,10 @@ func IsWritable(path string) bool {
 
 // Chmod 是 os.Chmod 的别名。
 // 参见 os.Chmod。
+//
+// 示例：
+//
+//	err := utils.Chmod("bin/app", 0755) // 设置为可执行权限
 func Chmod(path string, mode os.FileMode) (err error) {
 	err = os.Chmod(path, mode)
 	if err != nil {
@@ -298,6 +402,10 @@ func Chmod(path string, mode os.FileMode) (err error) {
 // 如果路径不是绝对路径，它将与当前工作目录连接以将其转换为绝对路径。
 // 给定文件的绝对路径名称不保证是唯一的。
 // Abs 会对结果调用 Clean。
+//
+// 示例：
+//
+//	p := utils.Abs("data/app.log") // 返回基于当前工作目录的绝对路径
 func Abs(path string) string {
 	p, _ := filepath.Abs(path)
 	return p
@@ -306,6 +414,10 @@ func Abs(path string) string {
 // RealPath 将给定的 `path` 转换为其绝对路径
 // 并检查文件路径是否存在。
 // 如果文件不存在，返回空字符串。
+//
+// 示例：
+//
+//	p := utils.RealPath("config.yaml") // 文件不存在时返回空字符串
 func RealPath(path string) string {
 	p, err := filepath.Abs(path)
 	if err != nil {
@@ -318,16 +430,28 @@ func RealPath(path string) string {
 }
 
 // SelfPath 返回当前运行进程（可执行文件）的绝对文件路径。
+//
+// 示例：
+//
+//	p := utils.SelfPath() // 当前可执行文件的绝对路径
 func SelfPath() string {
 	return selfPath
 }
 
 // SelfName 返回当前运行进程（可执行文件）的文件名。
+//
+// 示例：
+//
+//	name := utils.SelfName() // 如 "app" 或 "app.exe"
 func SelfName() string {
 	return Basename(SelfPath())
 }
 
 // SelfDir 返回当前运行进程（可执行文件）的绝对目录路径。
+//
+// 示例：
+//
+//	dir := utils.SelfDir() // 可执行文件所在目录的绝对路径
 func SelfDir() string {
 	return filepath.Dir(SelfPath())
 }
@@ -336,10 +460,11 @@ func SelfDir() string {
 // 在提取最后一个元素之前会移除尾部的路径分隔符。
 // 如果路径为空，Base 会返回“.”。
 // 如果路径完全由分隔符组成，Basename 会返回单个分隔符。
+//
 // 示例：
 //
-//	Basename("/var/www/file.js") -> file.js
-//	Basename("file.js") -> file.js
+//	utils.Basename("/var/www/file.js") // "file.js"
+//	utils.Basename("file.js")          // "file.js"
 func Basename(path string) string {
 	return filepath.Base(path)
 }
@@ -348,8 +473,8 @@ func Basename(path string) string {
 //
 // 示例：
 //
-//	Name("/var/www/file.js") -> file
-//	Name("file.js") -> file
+//	utils.Name("/var/www/file.js") // "file"
+//	utils.Name("file.js")          // "file"
 func Name(path string) string {
 	base := filepath.Base(path)
 	if i := strings.LastIndexByte(base, '.'); i != -1 {
@@ -365,9 +490,11 @@ func Name(path string) string {
 // 如果 `path` 完全由分隔符组成，Dir 返回单个分隔符。
 // 返回的路径不会以分隔符结尾，除非它是根目录。
 //
-// 例子：
-// Dir("/var/www/file.js") -> "/var/www"
-// Dir("file.js") -> "."
+// 示例：
+//
+//	utils.Dir("/var/www/file.js") // "/var/www"
+//	utils.Dir("file.js")          // "."
+//	utils.Dir("data/app.log")     // "data"
 func Dir(path string) string {
 	if path == "." {
 		return filepath.Dir(RealPath(path))
@@ -379,6 +506,10 @@ func Dir(path string) string {
 // 如果 `path` 是文件夹，它会检查下面是否有任何文件。
 // 如果 `path` 是文件，它会检查文件大小是否为零。
 // 注意，如果 `path` 不存在，它会返回 true。
+//
+// 示例：
+//
+//	ok := utils.IsEmpty("data/logs") // 目录为空或文件大小为 0 时返回 true
 func IsEmpty(path string) bool {
 	stat, err := Stat(path)
 	if err != nil {
@@ -410,9 +541,11 @@ func IsEmpty(path string) bool {
 // Ext 返回路径使用的文件名扩展名。
 // 扩展名是在路径的最后一个元素中从最后一个点开始的后缀；如果没有点，则为空。
 // 注意：结果包含符号“.”。
+//
 // 示例：
-// Ext("main.go") => .go
-// Ext("api.json") => .json
+//
+//	utils.Ext("main.go")  // ".go"
+//	utils.Ext("api.json") // ".json"
 func Ext(path string) string {
 	ext := filepath.Ext(path)
 	if p := strings.IndexByte(ext, '?'); p != -1 {
@@ -425,8 +558,9 @@ func Ext(path string) string {
 // 但结果不包含符号 '.'。
 //
 // 示例：
-// ExtName("main.go") => go
-// ExtName("api.json") => json
+//
+//	utils.ExtName("main.go")  // "go"
+//	utils.ExtName("api.json") // "json"
 func ExtName(path string) string {
 	return strings.TrimLeft(Ext(path), ".")
 }
@@ -435,6 +569,11 @@ func ExtName(path string) string {
 //
 // 可选参数 `names` 指定子文件夹/子文件，
 // 它们将与当前系统分隔符合并，并与路径一起返回。
+//
+// 示例：
+//
+//	dir := utils.Temp()                        // 当前系统的临时目录
+//	file := utils.Temp("go-utils", "app.log")  // 临时目录下的子路径
 func Temp(names ...string) string {
 	path := os.TempDir()
 	for _, name := range names {
@@ -445,6 +584,10 @@ func Temp(names ...string) string {
 
 // GetResourceAllPath 读取指定目录下的文件名，
 // 并返回对应的静态资源访问路径列表。
+//
+// 示例：
+//
+//	paths := utils.GetResourceAllPath("images") // 形如 []string{"/static/images/logo.png"}
 func GetResourceAllPath(path string) []string {
 	if path == "" {
 		path = "/"
@@ -474,5 +617,154 @@ func GetResourceAllPath(path string) []string {
 			return "/static/" + name
 		}
 		return "/static/" + path + "/" + name
+	})
+}
+
+// ReadFile 读取指定文件的全部内容。
+//
+// 示例：
+//
+//	data, err := utils.ReadFile("config.yaml")
+func ReadFile(path string) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, errors.Wrapf(err, `读取文件 "%s" 失败`, path)
+	}
+	return data, nil
+}
+
+// ReadTextFile 读取指定文件的全部内容并以字符串返回。
+//
+// 示例：
+//
+//	text, err := utils.ReadTextFile("config.yaml")
+func ReadTextFile(path string) (string, error) {
+	data, err := ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// WriteFile 将数据写入指定文件，文件不存在时自动创建（含父目录）。
+//
+// 示例：
+//
+//	err := utils.WriteFile("data/output.txt", []byte("hello"))
+func WriteFile(path string, data []byte) error {
+	if dir := Dir(path); dir != "" && !Exists(dir) {
+		if err := Mkdir(dir); err != nil {
+			return err
+		}
+	}
+	if err := os.WriteFile(path, data, DefaultPermOpen); err != nil {
+		return errors.Wrapf(err, `写入文件 "%s" 失败`, path)
+	}
+	return nil
+}
+
+// AppendFile 将数据追加到指定文件末尾，文件或父目录不存在时自动创建。
+//
+// 示例：
+//
+//	err := utils.AppendFile("logs/app.log", []byte("新的一行\n"))
+func AppendFile(path string, data []byte) error {
+	if dir := Dir(path); dir != "" && !Exists(dir) {
+		if err := Mkdir(dir); err != nil {
+			return err
+		}
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, DefaultPermOpen)
+	if err != nil {
+		return errors.Wrapf(err, `打开文件 "%s" 失败`, path)
+	}
+	defer func() {
+		_ = file.Close()
+	}()
+	if _, err := file.Write(data); err != nil {
+		return errors.Wrapf(err, `追加写入文件 "%s" 失败`, path)
+	}
+	return nil
+}
+
+// ReadLines 按行读取文件内容，自动去除行尾的 \r，并忽略末尾空行。
+//
+// 示例：
+//
+//	lines, err := utils.ReadLines("data/list.txt")
+func ReadLines(path string) ([]string, error) {
+	content, err := ReadTextFile(path)
+	if err != nil {
+		return nil, err
+	}
+	content = strings.ReplaceAll(content, "\r\n", "\n")
+	content = strings.TrimRight(content, "\n")
+	if content == "" {
+		return []string{}, nil
+	}
+	lines := strings.Split(content, "\n")
+	for i := range lines {
+		lines[i] = strings.TrimSuffix(lines[i], "\r")
+	}
+	return lines, nil
+}
+
+// Copy 将源文件复制到目标路径，目标文件已存在时会被覆盖。
+//
+// 示例：
+//
+//	err := utils.Copy("data/a.txt", "backup/a.txt")
+func Copy(src, dst string) error {
+	source, err := os.Open(src)
+	if err != nil {
+		return errors.Wrapf(err, `打开源文件 "%s" 失败`, src)
+	}
+	defer func() {
+		_ = source.Close()
+	}()
+	if dir := Dir(dst); dir != "" && !Exists(dir) {
+		if err := Mkdir(dir); err != nil {
+			return err
+		}
+	}
+	target, err := os.Create(dst)
+	if err != nil {
+		return errors.Wrapf(err, `创建目标文件 "%s" 失败`, dst)
+	}
+	defer func() {
+		_ = target.Close()
+	}()
+	if _, err := io.Copy(target, source); err != nil {
+		return errors.Wrapf(err, `复制文件 "%s" 到 "%s" 失败`, src, dst)
+	}
+	return nil
+}
+
+// CopyDir 递归复制目录，目标目录不存在时自动创建；目标目录已存在时合并内容。
+//
+// 示例：
+//
+//	err := utils.CopyDir("assets", "backup/assets")
+func CopyDir(src, dst string) error {
+	info, err := os.Stat(src)
+	if err != nil {
+		return errors.Wrapf(err, `读取源目录 "%s" 失败`, src)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("源路径 %q 不是目录", src)
+	}
+	return filepath.Walk(src, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		relative, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, relative)
+		if info.IsDir() {
+			return Mkdir(target)
+		}
+		return Copy(path, target)
 	})
 }

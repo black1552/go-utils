@@ -10,6 +10,11 @@ import (
 
 var manager = NewWs()
 
+// NewWs 创建并返回一个使用示例配置的 WebSocket 管理器。
+//
+// 示例：
+//
+//	m := ws.NewWs() // 已注册连接、消息、断开等默认回调
 func NewWs() *Manager {
 	// 1. 自定义配置（可选，也可使用默认配置）
 	customConfig := &Config{
@@ -49,6 +54,13 @@ func NewWs() *Manager {
 	}
 	return m
 }
+// Upgrade 将 HTTP 请求升级为 WebSocket 连接，使用包内的默认管理器。
+//
+// 示例：
+//
+//	http.HandleFunc("/ws", func(w http.ResponseWriter, r *http.Request) {
+//		_, _ = ws.Upgrade(w, r, "user-1")
+//	})
 func Upgrade(w http.ResponseWriter, r *http.Request, connID string) {
 	_, err := manager.Upgrade(w, r, connID)
 	if err != nil {

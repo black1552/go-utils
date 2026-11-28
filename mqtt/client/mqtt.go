@@ -27,6 +27,10 @@ type Client struct {
 }
 
 // NewClientWithAuth 创建带用户名密码认证的MQTT客户端
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
 func NewClientWithAuth(ctx context.Context, broker, clientId, username, password string) *Client {
 	c := &Client{
 		ctx:        ctx,
@@ -73,6 +77,11 @@ func NewClientWithAuth(ctx context.Context, broker, clientId, username, password
 }
 
 // Connect 连接到MQTT服务器
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	err := c.Connect()
 func (c *Client) Connect() error {
 	log.Info("开始连接到MQTT服务器...")
 	token := c.client.Connect()
@@ -97,6 +106,11 @@ func (c *Client) Connect() error {
 }
 
 // Disconnect 断开MQTT连接
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	c.Disconnect()
 func (c *Client) Disconnect() {
 	if c.client.IsConnected() {
 		c.client.Disconnect(250)
@@ -105,6 +119,11 @@ func (c *Client) Disconnect() {
 }
 
 // SubscribeMultiple 同时订阅多个主题
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	err := c.SubscribeMultiple(map[string]byte{"topic/1": 1}, nil)
 func (c *Client) SubscribeMultiple(topics map[string]byte, callback mqtt.MessageHandler) error {
 	// 保存订阅信息
 	c.subMutex.Lock()
@@ -141,6 +160,11 @@ func (c *Client) SubscribeMultiple(topics map[string]byte, callback mqtt.Message
 }
 
 // Publish 发布消息
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	err := c.Publish("topic/1", 1, false, []byte("hello"))
 func (c *Client) Publish(topic string, qos byte, retained bool, payload interface{}) error {
 	token := c.client.Publish(topic, qos, retained, payload)
 	// 增加发布超时时间
@@ -207,6 +231,11 @@ func (c *Client) resubscribe() {
 }
 
 // IsConnected 检查是否连接
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	ok := c.IsConnected()
 func (c *Client) IsConnected() bool {
 	isConnected := c.client.IsConnected()
 	log.Debug("检查连接状态:", isConnected)
@@ -214,6 +243,11 @@ func (c *Client) IsConnected() bool {
 }
 
 // Subscribe 单独订阅一个主题
+//
+// 示例：
+//
+//	c := client.NewClientWithAuth(context.Background(), "tcp://127.0.0.1:1883", "client-1", "user", "pass")
+//	err := c.Subscribe("topic/1", 1, nil)
 func (c *Client) Subscribe(topic string, qos byte, callback mqtt.MessageHandler) error {
 	topics := map[string]byte{topic: qos}
 	return c.SubscribeMultiple(topics, callback)

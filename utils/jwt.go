@@ -20,6 +20,10 @@ type JWTClaims struct {
 }
 
 // GenerateToken 生成JWT Token
+//
+// 示例：
+//
+//	token, err := utils.GenerateToken(1, "admin", "my-secret", 24)
 func GenerateToken(userID int, username, secret string, expiresInHours int) (string, error) {
 	claims := JWTClaims{
 		UserID:    userID,
@@ -34,6 +38,10 @@ func GenerateToken(userID int, username, secret string, expiresInHours int) (str
 }
 
 // ParseToken 解析JWT Token
+//
+// 示例：
+//
+//	claims, err := utils.ParseToken(token, "my-secret") // 读取 claims.UserID、claims.Username
 func ParseToken(tokenString, secret string) (*JWTClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &JWTClaims{}, func(token *jwt.Token) (any, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -54,6 +62,10 @@ func ParseToken(tokenString, secret string) (*JWTClaims, error) {
 }
 
 // ValidateToken 验证Token是否有效
+//
+// 示例：
+//
+//	err := utils.ValidateToken(token, "my-secret") // 返回 nil 表示有效
 func ValidateToken(tokenString, secret string) error {
 	claims, err := ParseToken(tokenString, secret)
 	if err != nil {

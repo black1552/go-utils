@@ -22,6 +22,10 @@ type SQLitePool struct {
 }
 
 // NewSQLitePool 创建SQLite连接池
+//
+// 示例：
+//
+//	p, err := pool.NewSQLitePool()
 func NewSQLitePool() (*SQLitePool, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 
@@ -47,6 +51,11 @@ func NewSQLitePool() (*SQLitePool, error) {
 }
 
 // Close 关闭连接池
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	err := p.Close()
 func (p *SQLitePool) Close() error {
 	p.cancel()
 	// SQLite连接由db包管理，不需要在这里关闭
@@ -54,6 +63,11 @@ func (p *SQLitePool) Close() error {
 }
 
 // Add 添加连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	err := p.Add(&pool.ConnectionInfo{ID: "conn-1"})
 func (p *SQLitePool) Add(conn *ConnectionInfo) error {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -70,6 +84,11 @@ func (p *SQLitePool) Add(conn *ConnectionInfo) error {
 }
 
 // Get 获取连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	conn, err := p.Get("conn-1")
 func (p *SQLitePool) Get(connID string) (*ConnectionInfo, error) {
 	p.mutex.RLock()
 	// 先从内存缓存获取
@@ -98,6 +117,11 @@ func (p *SQLitePool) Get(connID string) (*ConnectionInfo, error) {
 }
 
 // Remove 移除连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	err := p.Remove("conn-1")
 func (p *SQLitePool) Remove(connID string) error {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -114,6 +138,11 @@ func (p *SQLitePool) Remove(connID string) error {
 }
 
 // Update 更新连接信息
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	err := p.Update(&pool.ConnectionInfo{ID: "conn-1"})
 func (p *SQLitePool) Update(conn *ConnectionInfo) error {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -130,6 +159,11 @@ func (p *SQLitePool) Update(conn *ConnectionInfo) error {
 }
 
 // GetAll 获取所有连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	conns, err := p.GetAll()
 func (p *SQLitePool) GetAll() ([]*ConnectionInfo, error) {
 	p.mutex.RLock()
 	// 如果内存缓存不为空，直接返回缓存
@@ -161,6 +195,11 @@ func (p *SQLitePool) GetAll() ([]*ConnectionInfo, error) {
 }
 
 // GetByType 根据类型获取连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	conns, err := p.GetByType(pool.ConnTypeTCP)
 func (p *SQLitePool) GetByType(connType ConnType) ([]*ConnectionInfo, error) {
 	allConns, err := p.GetAll()
 	if err != nil {
@@ -178,6 +217,11 @@ func (p *SQLitePool) GetByType(connType ConnType) ([]*ConnectionInfo, error) {
 }
 
 // Count 获取连接数量
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	count, err := p.Count()
 func (p *SQLitePool) Count() (int, error) {
 	p.mutex.RLock()
 	// 如果内存缓存不为空，直接返回缓存大小
@@ -199,6 +243,11 @@ func (p *SQLitePool) Count() (int, error) {
 }
 
 // GetAllConnIDs 获取所有在线连接的ID列表
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	ids, err := p.GetAllConnIDs()
 func (p *SQLitePool) GetAllConnIDs() ([]string, error) {
 	p.mutex.RLock()
 	// 如果内存缓存不为空，从缓存中提取在线连接的ID
@@ -230,6 +279,11 @@ func (p *SQLitePool) GetAllConnIDs() ([]string, error) {
 }
 
 // CleanupInactive 清理不活跃的连接
+//
+// 示例：
+//
+//	p, _ := pool.NewSQLitePool()
+//	err := p.CleanupInactive(24 * time.Hour)
 func (p *SQLitePool) CleanupInactive(duration time.Duration) error {
 	allConns, err := p.GetAll()
 	if err != nil {

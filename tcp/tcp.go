@@ -39,6 +39,10 @@ type ConnectionPool struct {
 }
 
 // NewTCPServer 创建一个新的TCP服务器
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
 func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -67,11 +71,23 @@ func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
 }
 
 // SetMessageHandler 设置消息处理函数
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	srv.SetMessageHandler(func(conn *tcp.TcpConnection, msg *tcp.TcpMessage) error {
+//		return srv.SendTo(conn.Id, []byte("hello"))
+//	})
 func (s *TCPServer) SetMessageHandler(handler MessageHandler) {
 	s.MessageHandler = handler
 }
 
 // Start 启动TCP服务器
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	err := srv.Start()
 func (s *TCPServer) Start() error {
 	log.Infof("TCP服务器启动中，地址：%s", s.Address)
 	s.wg.Go(func() {
@@ -83,6 +99,11 @@ func (s *TCPServer) Start() error {
 }
 
 // Stop 停止TCP服务器
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	err := srv.Stop()
 func (s *TCPServer) Stop() error {
 	log.Info("TCP服务器正在停止...")
 	s.cancel()
@@ -258,6 +279,11 @@ func (s *TCPServer) parseMessageFrames(conn *TcpConnection) {
 }
 
 // SendTo 发送消息到指定连接
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	err := srv.SendTo("conn-1", []byte("hello"))
 func (s *TCPServer) SendTo(connID string, data []byte) error {
 	conn := s.Connection.Get(connID)
 	if conn == nil {
@@ -267,6 +293,11 @@ func (s *TCPServer) SendTo(connID string, data []byte) error {
 }
 
 // SendToAll 发送消息到所有连接
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	err := srv.SendToAll([]byte("hello"))
 func (s *TCPServer) SendToAll(data []byte) error {
 	conns := s.Connection.GetAll()
 	for _, conn := range conns {
@@ -320,6 +351,11 @@ func (s *TCPServer) sendMessage(conn *TcpConnection, data []byte) error {
 }
 
 // Kick 强制退出客户端
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	err := srv.Kick("conn-1")
 func (s *TCPServer) Kick(connID string) error {
 	conn := s.Connection.Get(connID)
 	if conn == nil {
@@ -344,11 +380,21 @@ func (s *TCPServer) Kick(connID string) error {
 }
 
 // GetAllConnIDs 获取所有在线连接的ID列表
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	ids, err := srv.GetAllConnIDs()
 func (s *TCPServer) GetAllConnIDs() ([]string, error) {
 	return s.Connection.GetAllConnIDs()
 }
 
 // Add 添加连接到连接池
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	srv.Connection.Add(&tcp.TcpConnection{Id: "conn-1"})
 func (p *ConnectionPool) Add(conn *TcpConnection) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -356,6 +402,11 @@ func (p *ConnectionPool) Add(conn *TcpConnection) {
 }
 
 // Get 获取连接
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	conn := srv.Connection.Get("conn-1")
 func (p *ConnectionPool) Get(connID string) *TcpConnection {
 	p.mutex.RLock()
 	defer p.mutex.RUnlock()
@@ -363,6 +414,11 @@ func (p *ConnectionPool) Get(connID string) *TcpConnection {
 }
 
 // GetAll 获取所有连接
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	conns := srv.Connection.GetAll()
 func (p *ConnectionPool) GetAll() []*TcpConnection {
 	p.mutex.RLock()
 	defer p.mutex.RUnlock()
@@ -375,6 +431,11 @@ func (p *ConnectionPool) GetAll() []*TcpConnection {
 }
 
 // Remove 从连接池移除连接
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	srv.Connection.Remove("conn-1")
 func (p *ConnectionPool) Remove(connID string) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -382,6 +443,11 @@ func (p *ConnectionPool) Remove(connID string) {
 }
 
 // Clear 清空连接池
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	srv.Connection.Clear()
 func (p *ConnectionPool) Clear() {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
@@ -395,6 +461,11 @@ func (p *ConnectionPool) Clear() {
 }
 
 // Count 获取连接数量
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	n := srv.Connection.Count()
 func (p *ConnectionPool) Count() int {
 	p.mutex.RLock()
 	defer p.mutex.RUnlock()
@@ -402,6 +473,11 @@ func (p *ConnectionPool) Count() int {
 }
 
 // GetAllConnIDs 获取所有在线连接的ID列表
+//
+// 示例：
+//
+//	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
+//	ids, err := srv.Connection.GetAllConnIDs()
 func (p *ConnectionPool) GetAllConnIDs() ([]string, error) {
 	return p.sqlitePool.GetAllConnIDs()
 }

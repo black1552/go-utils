@@ -6,6 +6,10 @@ import (
 )
 
 // Example 展示如何使用TCP服务
+//
+// 示例：
+//
+//	tcp.Example() // 启动示例服务器，10 秒后自动停止
 func Example() {
 	// 创建配置
 	config := &TcpPoolConfig{
@@ -51,6 +55,10 @@ func Example() {
 }
 
 // TestTCP 测试TCP连接
+//
+// 示例：
+//
+//	tcp.TestTCP() // 依次演示创建、启动、停止服务器的完整流程
 func TestTCP() {
 	fmt.Println("=== 测试TCP连接 ===")
 	fmt.Println("1. 创建TCP服务器配置")

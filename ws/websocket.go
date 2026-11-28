@@ -61,6 +61,11 @@ type Config struct {
 }
 
 // DefaultConfig 默认配置
+//
+// 示例：
+//
+//	cfg := ws.DefaultConfig()
+//	cfg.HeartbeatInterval = 20 * time.Second
 func DefaultConfig() *Config {
 	return &Config{
 		ReadBufferSize:    DefaultReadBufferSize,
@@ -107,6 +112,11 @@ type Manager struct {
 }
 
 // Merge 合并配置，用传入的配置覆盖非零值部分
+//
+// 示例：
+//
+//	cfg := ws.DefaultConfig().Merge(&ws.Config{ReadTimeout: 10 * time.Second})
+//	cfg.WriteTimeout = 5 * time.Second
 func (c *Config) Merge(other *Config) *Config {
 	result := *c // 复制当前配置
 
@@ -152,6 +162,11 @@ func (c *Config) Merge(other *Config) *Config {
 }
 
 // NewManager 创建连接管理器
+//
+// 示例：
+//
+//	m, err := ws.NewManager(ws.DefaultConfig()) // err 为 nil 表示创建成功
+//	defer m.Close()
 func NewManager(config *Config) (*Manager, error) {
 	defaultConfig := DefaultConfig()
 	finalConfig := defaultConfig.Merge(config)
@@ -196,6 +211,12 @@ func NewManager(config *Config) (*Manager, error) {
 
 // Upgrade HTTP升级为WebSocket连接
 // connID：自定义连接唯一ID（如用户ID、设备ID）
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	// 在 http.HandlerFunc 中使用：w、r 为当前请求的响应与请求对象
+//	conn, err := m.Upgrade(w, r, "user-1")
 func (m *Manager) Upgrade(w http.ResponseWriter, r *http.Request, connID string) (*Connection, error) {
 	if connID == "" {
 		return nil, errors.New("连接ID不能为空")
@@ -275,6 +296,12 @@ func (m *Manager) Upgrade(w http.ResponseWriter, r *http.Request, connID string)
 }
 
 // ReadPump 读取客户端消息（持续运行）
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	conn, _ := m.Upgrade(w, r, "user-1") // w、r 来自 http.HandlerFunc
+//	go conn.ReadPump()
 func (c *Connection) ReadPump() {
 	defer func() {
 		// 发生异常时关闭连接
@@ -361,6 +388,7 @@ func (c *Connection) ReadPump() {
 	}
 }
 
+// Msg 通用WebSocket消息结构体，封装消息类型、消息数据与时间戳
 type Msg[T any] struct {
 	Type      string `json:"type"`
 	Data      T      `json:"data"`
@@ -369,6 +397,11 @@ type Msg[T any] struct {
 
 // WritePump 处理异步写消息（持续运行）
 // 扩展为监听写队列，防止消息丢失
+//
+// 示例：
+//
+//	conn := m.GetConn("user-1") // m 为已创建的管理器
+//	go conn.WritePump()
 func (c *Connection) WritePump() {
 	defer func() {
 		if err := recover(); err != nil {
@@ -381,6 +414,11 @@ func (c *Connection) WritePump() {
 }
 
 // Heartbeat 心跳检测（持续运行）
+//
+// 示例：
+//
+//	conn := m.GetConn("user-1") // m 为已创建的管理器
+//	go conn.Heartbeat()
 func (c *Connection) Heartbeat() {
 	defer func() {
 		if err := recover(); err != nil {
@@ -391,6 +429,12 @@ func (c *Connection) Heartbeat() {
 }
 
 // Send 发送消息到客户端（线程安全）
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	conn := m.GetConn("user-1")
+//	err := conn.Send([]byte("hello"))
 func (c *Connection) Send(data []byte) error {
 	select {
 	case <-c.ctx.Done():
@@ -426,6 +470,12 @@ func (c *Connection) Send(data []byte) error {
 }
 
 // Close 关闭连接（优雅清理）
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	conn := m.GetConn("user-1")
+//	conn.Close(errors.New("业务主动关闭"))
 func (c *Connection) Close(err error) {
 	// 防止重复关闭
 	select {
@@ -459,6 +509,11 @@ func (c *Connection) Close(err error) {
 }
 
 // GetOnlineCount 获取在线连接数
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	count := m.GetOnlineCount()
 func (m *Manager) GetOnlineCount() int {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
@@ -466,6 +521,11 @@ func (m *Manager) GetOnlineCount() int {
 }
 
 // Broadcast 广播消息到所有在线连接
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	err := m.Broadcast([]byte("hello"))
 func (m *Manager) Broadcast(data []byte) error {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
@@ -497,6 +557,11 @@ func (m *Manager) Broadcast(data []byte) error {
 }
 
 // SendToConn 定向发送消息到指定连接
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	err := m.SendToConn("user-1", []byte("hello"))
 func (m *Manager) SendToConn(connID string, data []byte) error {
 	m.mutex.RLock()
 	conn, exists := m.connections[connID]
@@ -509,6 +574,13 @@ func (m *Manager) SendToConn(connID string, data []byte) error {
 	return conn.Send(data)
 }
 
+// GetAllConn 获取所有在线连接的副本（connID 到 Connection 的映射）
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	connMap := m.GetAllConn()
+//	count := len(connMap)
 func (m *Manager) GetAllConn() map[string]*Connection {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
@@ -521,6 +593,11 @@ func (m *Manager) GetAllConn() map[string]*Connection {
 }
 
 // GetConn 获取指定连接
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	conn := m.GetConn("user-1") // 连接不存在时返回 nil
 func (m *Manager) GetConn(connID string) *Connection {
 	m.mutex.RLock()
 	defer m.mutex.RUnlock()
@@ -528,11 +605,22 @@ func (m *Manager) GetConn(connID string) *Connection {
 }
 
 // GetAllConnIDs 获取所有在线连接的ID列表
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	ids, err := m.GetAllConnIDs()
+//	count := len(ids)
 func (m *Manager) GetAllConnIDs() ([]string, error) {
 	return m.sqlitePool.GetAllConnIDs()
 }
 
 // CloseAll 关闭所有连接
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	m.CloseAll() // 逐个关闭在线连接
 func (m *Manager) CloseAll() {
 	m.mutex.RLock()
 	connIDs := make([]string, 0, len(m.connections))
@@ -552,6 +640,11 @@ func (m *Manager) CloseAll() {
 }
 
 // Close 关闭管理器，清理资源
+//
+// 示例：
+//
+//	m, _ := ws.NewManager(ws.DefaultConfig())
+//	defer m.Close() // 关闭所有连接并释放SQLite连接池
 func (m *Manager) Close() error {
 	// 关闭所有连接
 	m.CloseAll()

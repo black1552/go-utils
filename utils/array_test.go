@@ -224,3 +224,58 @@ func TestArrPartitionMapGroup(t *testing.T) {
 		t.Fatal("长度不同的切片不应相等")
 	}
 }
+
+func TestArrSubSliceAndJoin(t *testing.T) {
+	src := []int{0, 1, 2, 3, 4}
+	if got := ArrSubSlice(src, 1, 3); !reflect.DeepEqual(got, []int{1, 2}) {
+		t.Fatalf("ArrSubSlice = %v，期望 [1 2]", got)
+	}
+	if got := ArrSubSlice(src, -2, 100); !reflect.DeepEqual(got, []int{0, 1, 2, 3, 4}) {
+		t.Fatalf("ArrSubSlice 越界 = %v", got)
+	}
+	if got := ArrSubSlice(src, 3, 1); len(got) != 0 {
+		t.Fatalf("start 大于 end 时应返回空切片，实际 %v", got)
+	}
+
+	if got := ArrJoin([]int{1, 2, 3}, ","); got != "1,2,3" {
+		t.Fatalf("ArrJoin = %q，期望 %q", got, "1,2,3")
+	}
+	if got := ArrJoin([]string{"a", "b"}, "-"); got != "a-b" {
+		t.Fatalf("ArrJoin 字符串 = %q", got)
+	}
+}
+
+func TestArrRandAndPopShift(t *testing.T) {
+	if _, ok := ArrRand([]int{}); ok {
+		t.Fatal("空切片的 ArrRand 应返回 false")
+	}
+	if v, ok := ArrRand([]int{7}); !ok || v != 7 {
+		t.Fatalf("单元素 ArrRand = %d, %v", v, ok)
+	}
+
+	if got := ArrRandN([]int{1, 2, 3}, 2); len(got) != 2 {
+		t.Fatalf("ArrRandN 长度 = %d，期望 2", len(got))
+	}
+	if got := ArrRandN([]int{1, 2}, 5); len(got) != 2 {
+		t.Fatalf("n 超过长度时应返回全部元素，实际 %v", got)
+	}
+	if got := ArrRandN([]int{1, 2}, 0); got != nil {
+		t.Fatalf("n<=0 应返回 nil，实际 %v", got)
+	}
+
+	last, rest, ok := ArrPop([]int{1, 2, 3})
+	if !ok || last != 3 || !reflect.DeepEqual(rest, []int{1, 2}) {
+		t.Fatalf("ArrPop = %d, %v, %v", last, rest, ok)
+	}
+	if _, _, ok := ArrPop([]int{}); ok {
+		t.Fatal("空切片的 ArrPop 应返回 false")
+	}
+
+	first, rest, ok := ArrShift([]int{1, 2, 3})
+	if !ok || first != 1 || !reflect.DeepEqual(rest, []int{2, 3}) {
+		t.Fatalf("ArrShift = %d, %v, %v", first, rest, ok)
+	}
+	if _, _, ok := ArrShift([]int{}); ok {
+		t.Fatal("空切片的 ArrShift 应返回 false")
+	}
+}

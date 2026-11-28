@@ -61,6 +61,10 @@ var convTimeLayouts = []string{
 //   - time.Time 使用其 String() 方法，零值时间返回空字符串；
 //   - 实现了 fmt.Stringer 的类型调用 String() 方法；
 //   - 其余类型（结构体、map、切片等）使用 JSON 序列化，失败时退回 fmt.Sprint。
+//
+// 示例：
+//
+//	s := utils.ConvString(42) // "42"
 func ConvString(v any) string {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -144,6 +148,10 @@ func convJSONString(v any) string {
 //   - 切片、数组、map 非空为 true；
 //   - 非零结构体为 true；
 //   - nil 为 false。
+//
+// 示例：
+//
+//	b := utils.ConvBool("off") // false
 func ConvBool(v any) bool {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -177,21 +185,37 @@ func ConvBool(v any) bool {
 }
 
 // ConvInt 将任意值转换为 int。
+//
+// 示例：
+//
+//	n := utils.ConvInt("42") // 42
 func ConvInt(v any) int {
 	return int(ConvInt64(v))
 }
 
 // ConvInt8 将任意值转换为 int8。
+//
+// 示例：
+//
+//	n := utils.ConvInt8("0x1F") // 31
 func ConvInt8(v any) int8 {
 	return int8(ConvInt64(v))
 }
 
 // ConvInt16 将任意值转换为 int16。
+//
+// 示例：
+//
+//	n := utils.ConvInt16("1.9") // 1
 func ConvInt16(v any) int16 {
 	return int16(ConvInt64(v))
 }
 
 // ConvInt32 将任意值转换为 int32。
+//
+// 示例：
+//
+//	n := utils.ConvInt32("123") // 123
 func ConvInt32(v any) int32 {
 	return int32(ConvInt64(v))
 }
@@ -203,6 +227,10 @@ func ConvInt32(v any) int32 {
 //   - []byte 按小端序解读；
 //   - 布尔值 true 转为 1，false 转为 0；
 //   - 无法转换时返回 0。
+//
+// 示例：
+//
+//	n := utils.ConvInt64("0x1F") // 31
 func ConvInt64(v any) int64 {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -246,21 +274,37 @@ func ConvInt64(v any) int64 {
 }
 
 // ConvUint 将任意值转换为 uint。
+//
+// 示例：
+//
+//	n := utils.ConvUint("42") // 42
 func ConvUint(v any) uint {
 	return uint(ConvUint64(v))
 }
 
 // ConvUint8 将任意值转换为 uint8。
+//
+// 示例：
+//
+//	n := utils.ConvUint8(255) // 255
 func ConvUint8(v any) uint8 {
 	return uint8(ConvUint64(v))
 }
 
 // ConvUint16 将任意值转换为 uint16。
+//
+// 示例：
+//
+//	n := utils.ConvUint16("65535") // 65535
 func ConvUint16(v any) uint16 {
 	return uint16(ConvUint64(v))
 }
 
 // ConvUint32 将任意值转换为 uint32。
+//
+// 示例：
+//
+//	n := utils.ConvUint32("100") // 100
 func ConvUint32(v any) uint32 {
 	return uint32(ConvUint64(v))
 }
@@ -268,6 +312,10 @@ func ConvUint32(v any) uint32 {
 // ConvUint64 将任意值转换为 uint64。
 //
 // 与 gconv 不同的是，负数转换失败时返回 0，而不是回绕成一个极大的无符号数。
+//
+// 示例：
+//
+//	n := utils.ConvUint64("-1") // 0
 func ConvUint64(v any) uint64 {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -308,6 +356,10 @@ func ConvUint64(v any) uint64 {
 }
 
 // ConvFloat32 将任意值转换为 float32。
+//
+// 示例：
+//
+//	f := utils.ConvFloat32("3.14") // 3.14
 func ConvFloat32(v any) float32 {
 	return float32(ConvFloat64(v))
 }
@@ -316,6 +368,10 @@ func ConvFloat32(v any) float32 {
 //
 // 字符串按 strconv.ParseFloat 解析，无法解析时返回 0；
 // []byte 按小端序解读为 float64。
+//
+// 示例：
+//
+//	f := utils.ConvFloat64("2.5") // 2.5
 func ConvFloat64(v any) float64 {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -353,6 +409,10 @@ func ConvFloat64(v any) float64 {
 }
 
 // ConvByte 将任意值转换为 byte（uint8）。
+//
+// 示例：
+//
+//	b := utils.ConvByte("65") // 65
 func ConvByte(v any) byte {
 	return ConvUint8(v)
 }
@@ -361,6 +421,10 @@ func ConvByte(v any) byte {
 //
 // 字符串与 []byte 直接转换，其余类型先转换为字符串再取字节。
 // 注意：数值会按十进制字符串处理，与 gconv 的二进制编码不同。
+//
+// 示例：
+//
+//	b := utils.ConvBytes("abc") // []byte("abc")
 func ConvBytes(v any) []byte {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -376,6 +440,10 @@ func ConvBytes(v any) []byte {
 }
 
 // ConvRunes 将任意值转换为 []rune。
+//
+// 示例：
+//
+//	r := utils.ConvRunes("你好") // []rune("你好")
 func ConvRunes(v any) []rune {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -393,6 +461,11 @@ func ConvRunes(v any) []rune {
 // 未指定格式时按内置布局列表依次尝试；数值（或纯数字字符串）按时间戳处理，
 // 并根据数值大小自动识别秒、毫秒与纳秒。
 // 解析失败返回零值时间。
+//
+// 示例：
+//
+//	t := utils.ConvTime("2026-11-28 10:00:00")
+//	t2 := utils.ConvTime("28/11/2026", "02/01/2006")
 func ConvTime(v any, format ...string) time.Time {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -429,6 +502,10 @@ func ConvTime(v any, format ...string) time.Time {
 //
 // 字符串使用 time.ParseDuration 解析（如 "1h30m"）；
 // 纯数字按纳秒处理，与 gconv 保持一致。
+//
+// 示例：
+//
+//	d := utils.ConvDuration("1h30m") // 1h30m0s
 func ConvDuration(v any) time.Duration {
 	v = convIndirect(v)
 	if convIsNil(v) {
@@ -451,6 +528,10 @@ func ConvDuration(v any) time.Duration {
 //
 // 字符串/[]byte 内容为 JSON 数组时会被解析；
 // 切片与数组按元素展开；其他非空值包装为单元素切片。
+//
+// 示例：
+//
+//	items := utils.ConvSliceAny([]int{1, 2, 3}) // []any{1, 2, 3}
 func ConvSliceAny(v any) []any {
 	if convIsNil(v) {
 		return nil
@@ -465,6 +546,10 @@ func ConvSliceAny(v any) []any {
 }
 
 // ConvInterfaces 是 ConvSliceAny 的别名。
+//
+// 示例：
+//
+//	items := utils.ConvInterfaces([]string{"a", "b"}) // []any{"a", "b"}
 func ConvInterfaces(v any) []any {
 	return ConvSliceAny(v)
 }
@@ -473,56 +558,100 @@ func ConvInterfaces(v any) []any {
 //
 // 字符串内容为 JSON 数组时会被解析；空字符串返回空切片；
 // 切片与数组按元素逐个转换；其他值包装为单元素切片。
+//
+// 示例：
+//
+//	ss := utils.ConvStrings([]any{1, 2}) // []string{"1", "2"}
 func ConvStrings(v any) []string {
 	return convSliceOf(v, ConvString)
 }
 
 // ConvInts 将任意值转换为 []int。
+//
+// 示例：
+//
+//	ns := utils.ConvInts(`[1,"2",3]`) // []int{1, 2, 3}
 func ConvInts(v any) []int {
 	return convSliceOf(v, ConvInt)
 }
 
 // ConvInt32s 将任意值转换为 []int32。
+//
+// 示例：
+//
+//	ns := utils.ConvInt32s([]any{"1", 2}) // []int32{1, 2}
 func ConvInt32s(v any) []int32 {
 	return convSliceOf(v, ConvInt32)
 }
 
 // ConvInt64s 将任意值转换为 []int64。
+//
+// 示例：
+//
+//	ns := utils.ConvInt64s([]any{"0x1F", 2}) // []int64{31, 2}
 func ConvInt64s(v any) []int64 {
 	return convSliceOf(v, ConvInt64)
 }
 
 // ConvUints 将任意值转换为 []uint。
+//
+// 示例：
+//
+//	ns := utils.ConvUints([]any{1, "2"}) // []uint{1, 2}
 func ConvUints(v any) []uint {
 	return convSliceOf(v, ConvUint)
 }
 
 // ConvUint32s 将任意值转换为 []uint32。
+//
+// 示例：
+//
+//	ns := utils.ConvUint32s([]any{1, "2"}) // []uint32{1, 2}
 func ConvUint32s(v any) []uint32 {
 	return convSliceOf(v, ConvUint32)
 }
 
 // ConvUint64s 将任意值转换为 []uint64。
+//
+// 示例：
+//
+//	ns := utils.ConvUint64s([]any{"3", 4}) // []uint64{3, 4}
 func ConvUint64s(v any) []uint64 {
 	return convSliceOf(v, ConvUint64)
 }
 
 // ConvFloats 将任意值转换为 []float64。
+//
+// 示例：
+//
+//	fs := utils.ConvFloats([]any{1, "2.5"}) // []float64{1, 2.5}
 func ConvFloats(v any) []float64 {
 	return convSliceOf(v, ConvFloat64)
 }
 
 // ConvFloat32s 将任意值转换为 []float32。
+//
+// 示例：
+//
+//	fs := utils.ConvFloat32s([]any{1, "2.5"}) // []float32{1, 2.5}
 func ConvFloat32s(v any) []float32 {
 	return convSliceOf(v, ConvFloat32)
 }
 
 // ConvFloat64s 将任意值转换为 []float64。
+//
+// 示例：
+//
+//	fs := utils.ConvFloat64s(`[1, 2.5]`) // []float64{1, 2.5}
 func ConvFloat64s(v any) []float64 {
 	return convSliceOf(v, ConvFloat64)
 }
 
 // ConvBools 将任意值转换为 []bool。
+//
+// 示例：
+//
+//	bs := utils.ConvBools([]any{"true", "off", 1}) // []bool{true, false, true}
 func ConvBools(v any) []bool {
 	return convSliceOf(v, ConvBool)
 }
@@ -531,16 +660,28 @@ func ConvBools(v any) []bool {
 //
 // 支持 map、结构体以及 JSON 对象格式的字符串/[]byte，
 // 其他类型返回 nil。结构体的键名优先取 gconv 标签，其次 json 标签，最后字段名。
+//
+// 示例：
+//
+//	m := utils.ConvMap(`{"name":"张三"}`) // map[string]any{"name":"张三"}
 func ConvMap(v any) map[string]any {
 	return convToMap(v, false)
 }
 
 // ConvMapDeep 与 ConvMap 相同，但会把嵌套的结构体、map 递归转换为 map[string]any。
+//
+// 示例：
+//
+//	m := utils.ConvMapDeep(struct{ Name string }{Name: "张三"}) // map[string]any{"Name":"张三"}
 func ConvMapDeep(v any) map[string]any {
 	return convToMap(v, true)
 }
 
 // ConvMapStrStr 将任意值转换为 map[string]string，值通过 ConvString 转换。
+//
+// 示例：
+//
+//	m := utils.ConvMapStrStr(map[string]any{"age": 30}) // map[string]string{"age": "30"}
 func ConvMapStrStr(v any) map[string]string {
 	m := ConvMap(v)
 	if m == nil {
@@ -554,6 +695,10 @@ func ConvMapStrStr(v any) map[string]string {
 }
 
 // ConvMapStrStrDeep 与 ConvMapStrStr 相同，但会先递归展开嵌套结构。
+//
+// 示例：
+//
+//	m := utils.ConvMapStrStrDeep(struct{ Name string }{Name: "张三"}) // map[string]string{"Name": "张三"}
 func ConvMapStrStrDeep(v any) map[string]string {
 	m := ConvMapDeep(v)
 	if m == nil {
@@ -570,6 +715,10 @@ func ConvMapStrStrDeep(v any) map[string]string {
 //
 // 字符串/[]byte 内容为 JSON 数组时会被解析，切片中的每个元素都会转换为 map，
 // 无法转换为 map 的元素会被忽略。
+//
+// 示例：
+//
+//	ms := utils.ConvMaps([]any{map[string]any{"a": 1}}) // []map[string]any{{"a": 1}}
 func ConvMaps(v any) []map[string]any {
 	if convIsNil(v) {
 		return nil
@@ -588,6 +737,11 @@ func ConvMaps(v any) []map[string]any {
 }
 
 // ConvMapToMap 将 from 转换为 map 并赋值给 to（to 必须是指向 map 的指针）。
+//
+// 示例：
+//
+//	var m map[string]int
+//	_ = utils.ConvMapToMap(map[string]any{"a": 1}, &m)
 func ConvMapToMap(from any, to any) error {
 	rv := reflect.ValueOf(to)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -610,6 +764,11 @@ func ConvMapToMap(from any, to any) error {
 // pointer 必须是非 nil 的结构体指针（也支持 **结构体）。
 // 字段匹配时键名大小写不敏感，优先级为 gconv 标签、json 标签、字段名；
 // params 中不存在的字段会保留 pointer 原有的值。
+//
+// 示例：
+//
+//	var u struct{ Name string }
+//	_ = utils.ConvStruct(map[string]any{"name": "张三"}, &u)
 func ConvStruct(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -626,6 +785,11 @@ func ConvStruct(params any, pointer any) error {
 //
 // params 可以是切片、数组或其 JSON 数组字符串/[]byte；
 // pointer 必须是非 nil 的切片指针，元素类型可以是结构体或结构体指针。
+//
+// 示例：
+//
+//	var us []struct{ Name string }
+//	_ = utils.ConvStructs([]any{map[string]any{"name": "张三"}}, &us)
 func ConvStructs(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
@@ -665,6 +829,11 @@ func ConvStructs(params any, pointer any) error {
 //
 // 支持基础类型、结构体、切片、map 以及它们的指针，
 // 是 ConvStruct 与 ConvStructs 的通用入口。
+//
+// 示例：
+//
+//	var n int
+//	_ = utils.ConvScan("42", &n)
 func ConvScan(params any, pointer any) error {
 	rv := reflect.ValueOf(pointer)
 	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
