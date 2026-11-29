@@ -6,7 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/black1552/go-utils/utils"
+	"github.com/black1552/go-utils/util/conv"
+	"github.com/black1552/go-utils/util/empty"
 )
 
 func TestNewAndVal(t *testing.T) {
@@ -229,7 +230,7 @@ func TestMap(t *testing.T) {
 	}
 
 	m := New(`{"a":1}`).Map()
-	if len(m) != 1 || utils.ConvInt(m["a"]) != 1 {
+	if len(m) != 1 || conv.Int(m["a"]) != 1 {
 		t.Fatalf("Map() from json = %v, want map with a=1", m)
 	}
 
@@ -347,19 +348,19 @@ func TestNilReceiver(t *testing.T) {
 }
 
 func TestUtilsInterfaces(t *testing.T) {
-	if !utils.IsNilValue(New(nil)) {
-		t.Fatal("utils.IsNilValue(New(nil)) = false, want true")
+	if !empty.IsNil(New(nil)) {
+		t.Fatal("empty.IsNil(New(nil)) = false, want true")
 	}
-	if utils.IsNilValue(New(0)) {
-		t.Fatal("utils.IsNilValue(New(0)) = true, want false")
+	if empty.IsNil(New(0)) {
+		t.Fatal("empty.IsNil(New(0)) = true, want false")
 	}
-	if !utils.IsEmptyValue(New(0)) {
-		t.Fatal("utils.IsEmptyValue(New(0)) = false, want true")
+	if !empty.IsEmpty(New(0)) {
+		t.Fatal("empty.IsEmpty(New(0)) = false, want true")
 	}
-	if !utils.IsEmptyValue(New([]int{})) {
-		t.Fatal("utils.IsEmptyValue(New([]int{})) = false, want true")
+	if !empty.IsEmpty(New([]int{})) {
+		t.Fatal("empty.IsEmpty(New([]int{})) = false, want true")
 	}
-	if utils.IsEmptyValue(New("x")) {
-		t.Fatal("utils.IsEmptyValue(New(\"x\")) = true, want false")
+	if empty.IsEmpty(New("x")) {
+		t.Fatal("empty.IsEmpty(New(\"x\")) = true, want false")
 	}
 }
