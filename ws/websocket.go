@@ -2,6 +2,7 @@ package ws
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -10,14 +11,10 @@ import (
 	"time"
 
 	"github.com/black1552/go-utils/log"
-
+	"github.com/black1552/go-utils/os/timer"
 	"github.com/black1552/go-utils/pool"
-	"github.com/gogf/gf/v2/encoding/gjson"
-	"github.com/gogf/gf/v2/os/gctx"
-	"github.com/gogf/gf/v2/os/gtime"
-	"github.com/gogf/gf/v2/os/gtimer"
-	"github.com/gogf/gf/v2/text/gstr"
-	"github.com/gogf/gf/v2/util/gconv"
+	"github.com/black1552/go-utils/text/str"
+	"github.com/black1552/go-utils/util/conv"
 	"github.com/gorilla/websocket"
 )
 
@@ -89,7 +86,7 @@ type Connection struct {
 	manager        *Manager        // 所属管理器
 	createTime     time.Time       // 连接创建时间
 	heartbeatChan  time.Time       // 心跳通道（用于检测客户端响应）
-	heartbeatTime  *gtimer.Entry
+	heartbeatTime  *timer.Entry
 	ctx            context.Context    // 上下文
 	cancel         context.CancelFunc // 上下文取消函数
 	writeMutex     sync.Mutex         // 写消息互斥锁（防止并发写）
@@ -198,7 +195,7 @@ func NewManager(config *Config) (*Manager, error) {
 		mutex:       sync.RWMutex{},
 		// 默认回调（用户可覆盖）
 		OnMessage: func(connID string, msgType int, data any) {
-			log.Infof("[默认回调] 收到连接[%s]消息：%s", connID, gconv.String(data))
+			log.Infof("[默认回调] 收到连接[%s]消息：%s", connID, conv.String(data))
 		},
 		OnConnect: func(connID string) {
 			log.Infof("[默认回调] 连接[%s]已建立", connID)
@@ -251,9 +248,8 @@ func (m *Manager) Upgrade(w http.ResponseWriter, r *http.Request, connID string)
 		writeMutex:     sync.Mutex{},
 		heartbeatRetry: 0,
 	}
-	wsConn.heartbeatTime = gtimer.AddSingleton(gctx.New(), m.config.HeartbeatTimeout, func(ctx context.Context) {
+	wsConn.heartbeatTime = timer.Add(m.config.HeartbeatTimeout, func() {
 		log.Infof("[心跳检测] 连接[%s]已关闭：心跳超时", wsConn.connID)
-		wsConn.heartbeatTime.Close()
 		wsConn.heartbeatTime.Stop()
 		wsConn.heartbeatTime = nil
 		wsConn.ctx.Done()
@@ -352,23 +348,23 @@ func (c *Connection) ReadPump() {
 			isHeartbeat := false
 			// 先尝试解析为JSON对象
 			var msgMap map[string]interface{}
-			if err := gjson.DecodeTo(data, &msgMap); err == nil {
+			if err := json.Unmarshal(data, &msgMap); err == nil {
 				// 获取心跳标识字段的值
-				heartbeatValue := gconv.String(msgMap[c.manager.config.HeartbeatKey])
+				heartbeatValue := conv.String(msgMap[c.manager.config.HeartbeatKey])
 				if heartbeatValue == c.manager.config.HeartbeatValue {
 					isHeartbeat = true
 				}
 			} else {
 				// 非JSON格式，降级为包含判断（兼容纯文本心跳）
-				str := gconv.String(data)
-				if gstr.Contains(str, c.manager.config.HeartbeatValue) {
+				rawText := conv.String(data)
+				if str.Contains(rawText, c.manager.config.HeartbeatValue) {
 					isHeartbeat = true
 				}
 			}
 			if isHeartbeat {
 				log.Infof("[心跳] 收到连接[%s]心跳消息：%s", c.connID, string(data))
 				// 心跳消息：重置重试次数 + 发送心跳信号 + 重置读超时
-				js, err := gjson.Encode(&Msg[any]{c.manager.config.HeartbeatValue, nil, gtime.Timestamp()})
+				js, err := json.Marshal(&Msg[any]{c.manager.config.HeartbeatValue, nil, time.Now().Unix()})
 				if err != nil {
 					log.Infof("[心跳] 客户端[%s]JSON编码失败", c.connID)
 					continue
@@ -378,7 +374,7 @@ func (c *Connection) ReadPump() {
 					log.Infof("[心跳] 客户端[%s]发送心跳消息失败", c.connID)
 					continue
 				}
-				c.heartbeatTime.Reset()
+				c.heartbeatTime.Reset(c.manager.config.HeartbeatTimeout)
 				continue // 跳过业务回调
 			}
 

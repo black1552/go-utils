@@ -1,18 +1,18 @@
-// Package cron 基于标准库 time 与 sync 提供固定间隔的轻量级任务调度能力。
+// Package cron 基于标准库 time 与 sync 提供轻量级任务调度能力。
 //
-// 调度器支持两类任务：
+// 调度器支持三类任务：
 //   - 周期任务：每隔固定间隔触发一次，由 Add 注册；
-//   - 一次性任务：延迟指定时间后触发一次，由 AddOnce 注册。
+//   - 一次性任务：延迟指定时间后触发一次，由 AddOnce 注册；
+//   - 日历任务：按 cron 表达式或 @every 触发，由 AddCron 注册。
+//
+// cron 表达式支持 6 字段（秒 分 时 日 月 周）与 5 字段（分 时 日 月 周），
+// 字段支持 *、?、列表（1,2,3）、范围（1-5）、步长（*/5、1-10/2）以及
+// JAN-DEC、SUN-SAT 缩写；日与周同时受限时按“或”匹配。除 @every 5s 这类
+// 固定间隔外，还支持 @yearly、@annually、@monthly、@weekly、@daily、
+// @midnight、@hourly 描述符。
 //
 // 每个任务运行在独立的 goroutine 中，任务回调中的 panic 会被 recover，
 // 不会影响调度器或其它任务。Scheduler 的所有方法均可并发调用。
-//
-// 与 GoFrame cron 表达式的差异：
-// GoFrame 的 cron 使用 cron 表达式（如 "0 */5 * * * *"）或 @every 描述日历时间，
-// 支持任务名称、单例模式、限制执行次数等特性；本包不解析任何 cron 表达式，
-// 只接受 time.Duration 表示的固定间隔或延迟，计时从任务启动时刻开始，
-// 不做日历对齐（例如不会固定在整分或整秒触发）。需要按日历规则调度时，
-// 请使用 GoFrame 的 cron，或自行把日历规则换算成间隔。
 //
 // 示例：
 //
@@ -20,10 +20,14 @@
 //	scheduler.Add(5*time.Second, func() {
 //		fmt.Println("hello")
 //	})
+//	_, _ = scheduler.AddCron("0 */5 * * * *", func() {
+//		fmt.Println("每 5 分钟执行一次")
+//	})
 //	if err := scheduler.Start(); err != nil {
 //		log.Fatal(err)
 //	}
 //	defer scheduler.Stop()
+
 package cron
 
 import (
@@ -43,6 +47,7 @@ type task struct {
 	id       int
 	interval time.Duration
 	once     bool
+	spec     *cronSpec
 	job      func()
 	stop     chan struct{}
 	stopped  bool
@@ -106,6 +111,51 @@ func (s *Scheduler) AddOnce(delay time.Duration, job func()) int {
 		return 0
 	}
 	return s.add(delay, true, job)
+}
+
+// AddCron 注册一个按 cron 表达式或 @every 调度的任务，并返回任务 ID。
+//
+// 支持 6 字段（秒 分 时 日 月 周）与 5 字段（分 时 日 月 周）表达式，
+// 支持 *、?、列表、范围、步长以及 JAN-DEC、SUN-SAT 缩写，也支持
+// @every 5s、@daily、@hourly 等描述符。表达式非法或 job 为 nil 时
+// 返回错误且不注册任务。调度器未启动时只注册任务，Start 后开始运行；
+// 调度器已启动时任务立即开始运行。
+//
+// 示例：
+//
+//	id, err := scheduler.AddCron("0 */5 * * * *", func() {
+//		fmt.Println("每 5 分钟执行一次")
+//	})
+//	if err != nil {
+//		log.Println(err)
+//	}
+func (s *Scheduler) AddCron(expression string, job func()) (int, error) {
+	spec, err := parseCron(expression)
+	if err != nil {
+		return 0, err
+	}
+	if job == nil {
+		return 0, errors.New("cron: 任务回调不能为空")
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.nextID++
+	t := &task{
+		id:       s.nextID,
+		interval: spec.every,
+		job:      job,
+		stop:     make(chan struct{}),
+	}
+	if spec.every <= 0 {
+		t.spec = spec
+	}
+	s.tasks[t.id] = t
+	if s.running {
+		s.startTaskLocked(t)
+	}
+	return t.id, nil
 }
 
 // add 注册任务，运行中则立即启动它。
@@ -276,6 +326,11 @@ func (s *Scheduler) run(t *task, stop <-chan struct{}) {
 		return
 	}
 
+	if t.spec != nil {
+		s.runCron(t, stop)
+		return
+	}
+
 	ticker := time.NewTicker(t.interval)
 	defer ticker.Stop()
 	for {
@@ -283,6 +338,24 @@ func (s *Scheduler) run(t *task, stop <-chan struct{}) {
 		case <-stop:
 			return
 		case <-ticker.C:
+			s.call(t)
+		}
+	}
+}
+
+// runCron 按 cron 表达式循环执行任务，每次触发后重新计算下一次时间。
+func (s *Scheduler) runCron(t *task, stop <-chan struct{}) {
+	for {
+		next := t.spec.Next(time.Now())
+		if next.IsZero() {
+			return
+		}
+		timer := time.NewTimer(time.Until(next))
+		select {
+		case <-stop:
+			timer.Stop()
+			return
+		case <-timer.C:
 			s.call(t)
 		}
 	}

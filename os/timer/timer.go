@@ -85,6 +85,25 @@ func newEntry(interval time.Duration, job func(), once bool) *Entry {
 	return e
 }
 
+// Start 启动任务；任务已在运行时不执行任何操作。
+//
+// Entry 在创建时已经自动启动，Start 仅用于把已停止的任务重新启动。
+//
+// 示例：
+//
+//	entry.Stop()
+//	entry.Start()
+func (e *Entry) Start() {
+	if e == nil {
+		return
+	}
+	e.mu.Lock()
+	if !e.running {
+		e.startLocked()
+	}
+	e.mu.Unlock()
+}
+
 // Stop 停止任务，停止后不会再触发新的回调。
 //
 // Stop 不会等待正在执行的回调，回调会继续执行完成；重复调用或对 nil

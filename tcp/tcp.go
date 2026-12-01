@@ -4,15 +4,12 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"net"
 	"sync"
 	"time"
 
 	"github.com/black1552/go-utils/log"
 	"github.com/black1552/go-utils/pool"
-
-	"github.com/gogf/gf/v2/net/gtcp"
-	"github.com/gogf/gf/v2/os/grpool"
-	"github.com/gogf/gf/v2/os/gtime"
 )
 
 // MessageHandler 消息处理函数类型
@@ -22,7 +19,7 @@ type MessageHandler func(conn *TcpConnection, msg *TcpMessage) error
 type TCPServer struct {
 	Address        string
 	Config         *TcpPoolConfig
-	Listener       *gtcp.Server
+	Listener       net.Listener
 	Connection     *ConnectionPool
 	MessageHandler MessageHandler
 	ctx            context.Context
@@ -45,10 +42,10 @@ type ConnectionPool struct {
 //	srv, _ := tcp.NewTCPServer("0.0.0.0:8888", &tcp.TcpPoolConfig{})
 func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	// 初始化SQLite连接池
 	sqlitePool, err := pool.NewSQLitePool()
 	if err != nil {
+		cancel()
 		return nil, fmt.Errorf("创建SQLite连接池失败：%w", err)
 	}
 
@@ -66,7 +63,6 @@ func NewTCPServer(address string, config *TcpPoolConfig) (*TCPServer, error) {
 		cancel:     cancel,
 	}
 
-	server.Listener = gtcp.NewServer(address, server.handleConnection)
 	return server, nil
 }
 
@@ -90,9 +86,24 @@ func (s *TCPServer) SetMessageHandler(handler MessageHandler) {
 //	err := srv.Start()
 func (s *TCPServer) Start() error {
 	log.Infof("TCP服务器启动中，地址：%s", s.Address)
+	listener, err := net.Listen("tcp", s.Address)
+	if err != nil {
+		return fmt.Errorf("监听TCP地址 %q 失败：%w", s.Address, err)
+	}
+	s.Listener = listener
 	s.wg.Go(func() {
-		if err := s.Listener.Run(); err != nil {
-			log.Errorf("TCP服务器停止时发生错误：%v", err)
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				select {
+				case <-s.ctx.Done():
+					// 服务器已停止，正常退出
+				default:
+					log.Errorf("TCP服务器接收连接失败：%v", err)
+				}
+				return
+			}
+			go s.handleConnection(conn)
 		}
 	})
 	return nil
@@ -107,9 +118,10 @@ func (s *TCPServer) Start() error {
 func (s *TCPServer) Stop() error {
 	log.Info("TCP服务器正在停止...")
 	s.cancel()
-	err := s.Listener.Close()
-	if err != nil {
-		return err
+	if s.Listener != nil {
+		if err := s.Listener.Close(); err != nil {
+			return err
+		}
 	}
 	s.wg.Wait()
 	s.Connection.Clear()
@@ -123,15 +135,15 @@ func (s *TCPServer) Stop() error {
 }
 
 // handleConnection 处理新连接
-func (s *TCPServer) handleConnection(conn *gtcp.Conn) {
+func (s *TCPServer) handleConnection(conn net.Conn) {
 	// 生成连接ID
-	connID := fmt.Sprintf("%s_%d", conn.RemoteAddr().String(), gtime.TimestampNano())
+	connID := fmt.Sprintf("%s_%d", conn.RemoteAddr().String(), time.Now().UnixNano())
 
 	// 创建连接对象
 	tcpConn := &TcpConnection{
 		Id:        connID,
 		Address:   conn.RemoteAddr().String(),
-		Server:    *conn,
+		Server:    Conn{Conn: conn},
 		IsActive:  true,
 		LastUsed:  time.Now(),
 		CreatedAt: time.Now(),
@@ -255,26 +267,26 @@ func (s *TCPServer) parseMessageFrames(conn *TcpConnection) {
 
 		// 创建消息对象
 		msg := &TcpMessage{
-			Id:        fmt.Sprintf("msg_%d", gtime.TimestampNano()),
+			Id:        fmt.Sprintf("msg_%d", time.Now().UnixNano()),
 			ConnId:    conn.Id,
 			Data:      data,
 			Timestamp: time.Now(),
 			IsSend:    false,
 		}
 
-		// 使用协程池处理消息，避免阻塞
-		err := grpool.AddWithRecover(s.ctx, func(ctx context.Context) {
+		// 使用独立协程处理消息，避免阻塞读取
+		go func(msg *TcpMessage) {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					log.Errorf("消息处理出错：%v", recovered)
+				}
+			}()
 			if s.MessageHandler != nil {
 				if err := s.MessageHandler(conn, msg); err != nil {
 					log.Errorf("消息处理出错：%v", err)
 				}
 			}
-		}, func(ctx context.Context, err error) {
-			log.Errorf("消息处理出错：%v", err)
-		})
-		if err != nil {
-			return
-		}
+		}(msg)
 	}
 }
 

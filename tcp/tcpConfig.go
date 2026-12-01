@@ -1,10 +1,9 @@
 package tcp
 
 import (
+	"net"
 	"sync"
 	"time"
-
-	"github.com/gogf/gf/v2/net/gtcp"
 )
 
 // 消息帧格式：4字节长度前缀 + 消息数据
@@ -22,11 +21,16 @@ type TcpPoolConfig struct {
 	MaxIdleTime    time.Duration `json:"maxIdleTime"`    // 最大空闲时间
 }
 
+// Conn 是 net.Conn 的轻量包装，提供与底层 TCP 连接一致的方法。
+type Conn struct {
+	net.Conn
+}
+
 // TcpConnection TCP连接结构
 type TcpConnection struct {
 	Id        string       `json:"id"`        // 连接ID
 	Address   string       `json:"address"`   // 连接地址
-	Server    gtcp.Conn    `json:"server"`    // 实际连接
+	Server    Conn         `json:"server"`    // 实际连接
 	IsActive  bool         `json:"isActive"`  // 是否活跃
 	LastUsed  time.Time    `json:"lastUsed"`  // 最后使用时间
 	CreatedAt time.Time    `json:"createdAt"` // 创建时间

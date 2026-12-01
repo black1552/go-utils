@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gogf/gf/v2/util/gconv"
+	"github.com/black1552/go-utils/util/conv"
 )
 
 var manager = NewWs()
@@ -39,13 +39,13 @@ func NewWs() *Manager {
 
 	// 收到消息回调
 	m.OnMessage = func(connID string, msgType int, data any) {
-		log.Printf("业务回调：收到连接[%s]消息：%s", connID, gconv.String(data))
+		log.Printf("业务回调：收到连接[%s]消息：%s", connID, conv.String(data))
 		// 示例：echo回复
-		reply := []byte("服务端回复：" + gconv.String(data))
+		reply := []byte("服务端回复：" + conv.String(data))
 		_ = m.SendToConn(connID, reply)
 
 		// 示例：广播消息给所有连接
-		_ = m.Broadcast([]byte("广播：" + connID + "说：" + gconv.String(data)))
+		_ = m.Broadcast([]byte("广播：" + connID + "说：" + conv.String(data)))
 	}
 
 	// 连接断开回调
@@ -54,6 +54,7 @@ func NewWs() *Manager {
 	}
 	return m
 }
+
 // Upgrade 将 HTTP 请求升级为 WebSocket 连接，使用包内的默认管理器。
 //
 // 示例：

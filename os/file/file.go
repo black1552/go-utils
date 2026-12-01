@@ -3,16 +3,14 @@ package file
 
 import (
 	"fmt"
-	"github.com/black1552/go-utils/container/array"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	"github.com/black1552/go-utils/container/array"
 	"github.com/black1552/go-utils/log"
-	"github.com/gogf/gf/v2/container/gtype"
-	"github.com/gogf/gf/v2/util/gconv"
 	"github.com/olekukonko/errors"
 )
 
@@ -30,10 +28,6 @@ const (
 )
 
 var (
-	// main 包的绝对文件路径。
-	// 它只能被检查和设置一次。
-	mainPkgPath = gtype.NewString()
-
 	// selfPath 是当前运行的可执行文件路径。
 	// 由于它被使用得最频繁，因此被定义为包内部变量。
 	selfPath = ""
@@ -366,7 +360,7 @@ func IsWritable(path string) bool {
 	result := true
 	if IsDir(path) {
 		// 如果它是一个目录，创建一个临时文件以测试它是否可写。
-		tmpFile := strings.TrimRight(path, Separator) + Separator + gconv.String(time.Now().UnixNano())
+		tmpFile := strings.TrimRight(path, Separator) + Separator + fmt.Sprint(time.Now().UnixNano())
 		if f, err := Create(tmpFile); err != nil || !Exists(tmpFile) {
 			result = false
 		} else {

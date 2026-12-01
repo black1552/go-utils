@@ -4,7 +4,7 @@ package bcrypt
 import (
 	"fmt"
 
-	"github.com/gogf/gf/v2/crypto/gmd5"
+	"github.com/black1552/go-utils/encoding/hash"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -34,15 +34,11 @@ func ValidPassword(hashPassword, password string) error {
 	return nil
 }
 
-// Md5Password 返回密码的 MD5 字符串，失败时返回空字符串
+// Md5Password 返回密码的 MD5 字符串（32 位小写十六进制）
 //
 // 示例：
 //
 //	sum := bcrypt.Md5Password("123456") // 32 位小写十六进制字符串
 func Md5Password(password string) string {
-	md5pass, err := gmd5.EncryptString(password)
-	if err != nil {
-		return ""
-	}
-	return md5pass
+	return hash.MD5(password)
 }
