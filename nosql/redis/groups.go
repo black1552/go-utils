@@ -142,28 +142,68 @@ type IGroupScript interface {
 }
 
 // GroupString 返回字符串命令组。
-func (r *Redis) GroupString() IGroupString { return &GroupString{redis: r} }
+func (r *Redis) GroupString() IGroupString {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupString()
+	}
+	return &GroupString{redis: r}
+}
 
 // GroupHash 返回哈希命令组。
-func (r *Redis) GroupHash() IGroupHash { return &GroupHash{redis: r} }
+func (r *Redis) GroupHash() IGroupHash {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupHash()
+	}
+	return &GroupHash{redis: r}
+}
 
 // GroupList 返回列表命令组。
-func (r *Redis) GroupList() IGroupList { return &GroupList{redis: r} }
+func (r *Redis) GroupList() IGroupList {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupList()
+	}
+	return &GroupList{redis: r}
+}
 
 // GroupSet 返回集合命令组。
-func (r *Redis) GroupSet() IGroupSet { return &GroupSet{redis: r} }
+func (r *Redis) GroupSet() IGroupSet {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupSet()
+	}
+	return &GroupSet{redis: r}
+}
 
 // GroupSortedSet 返回有序集合命令组。
-func (r *Redis) GroupSortedSet() IGroupSortedSet { return &GroupSortedSet{redis: r} }
+func (r *Redis) GroupSortedSet() IGroupSortedSet {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupSortedSet()
+	}
+	return &GroupSortedSet{redis: r}
+}
 
 // GroupGeneric 返回通用命令组。
-func (r *Redis) GroupGeneric() IGroupGeneric { return &GroupGeneric{redis: r} }
+func (r *Redis) GroupGeneric() IGroupGeneric {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupGeneric()
+	}
+	return &GroupGeneric{redis: r}
+}
 
 // GroupScript 返回脚本命令组。
-func (r *Redis) GroupScript() IGroupScript { return &GroupScript{redis: r} }
+func (r *Redis) GroupScript() IGroupScript {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupScript()
+	}
+	return &GroupScript{redis: r}
+}
 
 // GroupPubSub 返回发布订阅命令组。
-func (r *Redis) GroupPubSub() IGroupPubSub { return &GroupPubSub{redis: r} }
+func (r *Redis) GroupPubSub() IGroupPubSub {
+	if r != nil && r.adapter != nil {
+		return r.adapter.GroupPubSub()
+	}
+	return &GroupPubSub{redis: r}
+}
 
 // int64Command 执行返回整数的命令。
 func (r *Redis) int64Command(ctx context.Context, command string, args ...any) (int64, error) {

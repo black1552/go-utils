@@ -123,11 +123,58 @@ func readReply(reader *bufio.Reader) (any, error) {
 		return value, nil
 	case '$':
 		return readBulkString(reader, line[1:])
-	case '*':
+	case '*', '~', '>':
 		return readArray(reader, line[1:])
+	case '%':
+		return readMap(reader, line[1:])
+	case '_':
+		return nil, nil
+	case '#':
+		return len(line) > 1 && (line[1] == 't' || line[1] == 'T'), nil
+	case ',':
+		value, err := strconv.ParseFloat(line[1:], 64)
+		if err != nil {
+			return nil, fmt.Errorf("解析 Redis 浮点回复失败：%w", err)
+		}
+		return value, nil
+	case '(':
+		return line[1:], nil
+	case '=':
+		value, err := readBulkString(reader, line[1:])
+		if err != nil {
+			return nil, err
+		}
+		if text, ok := value.(string); ok && len(text) >= 4 {
+			return text[4:], nil
+		}
+		return value, nil
 	default:
 		return nil, fmt.Errorf("不支持的 Redis 回复类型：%q", line)
 	}
+}
+
+// readMap 读取 RESP3 map 回复。
+func readMap(reader *bufio.Reader, countText string) (any, error) {
+	count, err := strconv.Atoi(countText)
+	if err != nil {
+		return nil, fmt.Errorf("解析 Redis map 长度失败：%w", err)
+	}
+	if count < 0 {
+		return nil, nil
+	}
+	result := make(map[string]any, count)
+	for i := 0; i < count; i++ {
+		key, err := readReply(reader)
+		if err != nil {
+			return nil, err
+		}
+		value, err := readReply(reader)
+		if err != nil {
+			return nil, err
+		}
+		result[valueString(key)] = value
+	}
+	return result, nil
 }
 
 // readLine 读取一行并去掉 CRLF。

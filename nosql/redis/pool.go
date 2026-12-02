@@ -15,6 +15,7 @@ type connPool struct {
 	config    *Config
 	available chan *Conn
 	maxActive int
+	resolver  *sentinelResolver
 	total     atomic.Int64
 	mu        sync.Mutex
 	closed    atomic.Bool
@@ -127,10 +128,34 @@ func (p *connPool) releaseSlot() {
 	p.total.Add(-1)
 }
 
-// dial 创建一个新连接，多个地址按顺序尝试。
+// dial 创建一个新连接；哨兵模式下先解析主节点地址。
 func (p *connPool) dial(ctx context.Context) (*Conn, error) {
+	if p.resolver == nil {
+		return p.dialAddresses(ctx, p.config.addresses())
+	}
+
+	address, err := p.resolver.masterAddress(ctx)
+	if err != nil {
+		return nil, err
+	}
+	conn, err := p.dialAddresses(ctx, []string{address})
+	if err == nil {
+		return conn, nil
+	}
+
+	// 主节点可能已切换，使缓存失效后重新解析一次。
+	p.resolver.invalidate()
+	address, resolveErr := p.resolver.masterAddress(ctx)
+	if resolveErr != nil {
+		return nil, err
+	}
+	return p.dialAddresses(ctx, []string{address})
+}
+
+// dialAddresses 按顺序尝试地址列表并创建连接。
+func (p *connPool) dialAddresses(ctx context.Context, addresses []string) (*Conn, error) {
 	var lastErr error
-	for _, address := range p.config.addresses() {
+	for _, address := range addresses {
 		dialer := &net.Dialer{Timeout: p.config.DialTimeout}
 		rawConn, err := dialer.DialContext(ctx, "tcp", address)
 		if err != nil {

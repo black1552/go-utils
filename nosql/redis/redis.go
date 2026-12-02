@@ -12,9 +12,11 @@ import (
 
 // Redis 是 Redis 客户端。
 type Redis struct {
-	config *Config
-	pool   *connPool
-	closed atomic.Bool
+	config  *Config
+	pool    *connPool
+	cluster *clusterClient
+	adapter Adapter
+	closed  atomic.Bool
 }
 
 // New 创建 Redis 客户端。
@@ -39,6 +41,9 @@ func New(config ...*Config) (*Redis, error) {
 		}
 		cfg = registered
 	}
+	if function := currentAdapterFunc(); function != nil {
+		return NewWithAdapter(function(cfg))
+	}
 	return NewWithConfig(cfg)
 }
 
@@ -54,16 +59,29 @@ func NewWithConfig(config *Config) (*Redis, error) {
 	if len(config.addresses()) == 0 {
 		return nil, fmt.Errorf("Redis 地址不能为空")
 	}
-	if config.Cluster {
-		return nil, fmt.Errorf("Redis 集群模式尚未实现")
-	}
-	if config.MasterName != "" {
-		return nil, fmt.Errorf("Redis 哨兵模式尚未实现")
-	}
 	cfg := fillDefaultConfig(config)
+	if cfg.Cluster {
+		cluster, err := newClusterClient(cfg)
+		if err != nil {
+			return nil, err
+		}
+		return &Redis{
+			config:  cfg,
+			cluster: cluster,
+		}, nil
+	}
+
+	pool := newConnPool(cfg)
+	if cfg.MasterName != "" {
+		resolver, err := newSentinelResolver(cfg)
+		if err != nil {
+			return nil, err
+		}
+		pool.resolver = resolver
+	}
 	return &Redis{
 		config: cfg,
-		pool:   newConnPool(cfg),
+		pool:   pool,
 	}, nil
 }
 
@@ -81,6 +99,12 @@ func (r *Redis) Do(ctx context.Context, command string, args ...any) (*Result, e
 	}
 	if r.closed.Load() {
 		return nil, fmt.Errorf("Redis 客户端已关闭")
+	}
+	if r.adapter != nil {
+		return r.adapter.Do(ctx, command, args...)
+	}
+	if r.cluster != nil {
+		return r.cluster.do(ctx, command, args...)
 	}
 	conn, err := r.pool.get(ctx)
 	if err != nil {
@@ -108,6 +132,12 @@ func (r *Redis) Conn(ctx context.Context) (*Conn, error) {
 	if r.closed.Load() {
 		return nil, fmt.Errorf("Redis 客户端已关闭")
 	}
+	if r.adapter != nil {
+		return r.adapter.Conn(ctx)
+	}
+	if r.cluster != nil {
+		return nil, fmt.Errorf("Redis 集群模式不支持独占连接")
+	}
 	conn, err := r.pool.get(ctx)
 	if err != nil {
 		return nil, err
@@ -126,8 +156,18 @@ func (r *Redis) Close(ctx context.Context) error {
 	if r == nil {
 		return nil
 	}
+	if r.adapter != nil {
+		if r.closed.CompareAndSwap(false, true) {
+			return r.adapter.Close(ctx)
+		}
+		return nil
+	}
 	if r.closed.CompareAndSwap(false, true) {
-		r.pool.close()
+		if r.cluster != nil {
+			r.cluster.close()
+		} else {
+			r.pool.close()
+		}
 	}
 	return nil
 }
@@ -203,6 +243,13 @@ func (r *Redis) Publish(ctx context.Context, channel string, message any) (int64
 //		fmt.Println(message.Channel, message.Payload)
 //	}
 func (r *Redis) Subscribe(ctx context.Context, channel string, channels ...string) (*Conn, []*Subscription, error) {
+	if r.cluster != nil {
+		node, err := r.cluster.anyNode()
+		if err != nil {
+			return nil, nil, err
+		}
+		return node.Subscribe(ctx, channel, channels...)
+	}
 	conn, err := r.Conn(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -221,6 +268,13 @@ func (r *Redis) Subscribe(ctx context.Context, channel string, channels ...strin
 //
 //	conn, subscriptions, err := client.PSubscribe(context.Background(), "news.*")
 func (r *Redis) PSubscribe(ctx context.Context, pattern string, patterns ...string) (*Conn, []*Subscription, error) {
+	if r.cluster != nil {
+		node, err := r.cluster.anyNode()
+		if err != nil {
+			return nil, nil, err
+		}
+		return node.PSubscribe(ctx, pattern, patterns...)
+	}
 	conn, err := r.Conn(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -263,8 +317,32 @@ func newConn(pool *connPool, raw net.Conn) *Conn {
 	}
 }
 
-// initialize 在连接建立后执行 AUTH 与 SELECT。
+// initialize 在连接建立后执行 HELLO/AUTH/SELECT/READONLY。
 func (c *Conn) initialize(ctx context.Context) error {
+	if c.config.Protocol == 3 {
+		args := []any{3}
+		if c.config.Pass != "" {
+			user := c.config.User
+			if user == "" {
+				user = "default"
+			}
+			args = append(args, "AUTH", user, c.config.Pass)
+		}
+		if _, err := c.do(ctx, "HELLO", args...); err == nil {
+			if c.config.Db != 0 {
+				if _, err := c.do(ctx, "SELECT", c.config.Db); err != nil {
+					return fmt.Errorf("Redis SELECT 失败：%w", err)
+				}
+			}
+			if c.config.SlaveOnly {
+				if _, err := c.do(ctx, "READONLY"); err != nil {
+					return fmt.Errorf("Redis READONLY 失败：%w", err)
+				}
+			}
+			return nil
+		}
+	}
+
 	if c.config.Pass != "" {
 		args := []any{c.config.Pass}
 		if c.config.User != "" {
@@ -277,6 +355,11 @@ func (c *Conn) initialize(ctx context.Context) error {
 	if c.config.Db != 0 {
 		if _, err := c.do(ctx, "SELECT", c.config.Db); err != nil {
 			return fmt.Errorf("Redis SELECT 失败：%w", err)
+		}
+	}
+	if c.config.SlaveOnly {
+		if _, err := c.do(ctx, "READONLY"); err != nil {
+			return fmt.Errorf("Redis READONLY 失败：%w", err)
 		}
 	}
 	return nil

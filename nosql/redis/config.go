@@ -1,8 +1,8 @@
 // Package redis 提供仅依赖 Go 标准库的 Redis 客户端，对应 GoFrame 的 gredis 组件。
 //
-// 当前实现包括配置管理、RESP2 协议、连接池、Do/Conn/Close、发布订阅，
-// 以及 String/Hash/List/Set/SortedSet/Generic/Script 命令组；
-// 集群与哨兵能力将按阶段补齐。
+// 当前实现包括配置管理、RESP2/RESP3 协议、连接池、Do/Conn/Close、发布订阅、
+// 全部命令组、集群槽位路由（MOVED/ASK、SlaveOnly 只读路由）、哨兵主节点
+// 发现，以及 gredis 风格的适配器接口。
 //
 // 示例：
 //
@@ -230,6 +230,9 @@ func fillDefaultConfig(config *Config) *Config {
 	}
 	if copied.TLSConfig == nil && copied.TLS {
 		copied.TLSConfig = &tls.Config{InsecureSkipVerify: copied.TLSSkipVerify}
+	}
+	if copied.Protocol != 2 && copied.Protocol != 3 {
+		copied.Protocol = 2
 	}
 	return &copied
 }

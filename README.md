@@ -60,7 +60,7 @@ go get github.com/black1552/go-utils@v1.4.1
 | `os/view` / `res` / `fsnotify` | 模板渲染、只读资源读取、轮询文件监听 |
 | `os/time` | 时间格式化、解析、日期计算与人性化时长 |
 | `net/http` / `client` / `udp` | 轻量 HTTP 服务端、HTTP 客户端、UDP 收发 |
-| `nosql/redis` | 纯标准库 Redis 客户端（配置、连接池、Do/Conn、发布订阅、全部命令组） |
+| `nosql/redis` | 纯标准库 Redis 客户端（RESP2/3、连接池、全部命令组、发布订阅、集群/哨兵、适配器接口） |
 | `excel` | 基于 excelize 的 Excel 模板创建、表头写入、下拉列与居中样式 |
 | `util/conv` | 任意类型转换，支持 struct/map/切片互转 |
 | `util/base64image` | Base64 图片格式识别、解码与保存（支持 data URI） |
