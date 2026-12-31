@@ -33,6 +33,7 @@ go get github.com/black1552/go-utils@v1.4.1
 | `os/` | `build`、`cache`、`cfg`、`cmd`、`cron`、`ctx`、`env`、`file`、`fsnotify`、`metric`、`mlock`、`mutex`、`proc`、`res`、`rpool`、`session`、`spath`、`time`、`timer`、`view` |
 | `net/` | `client`、`http`、`udp` |
 | `nosql/` | `redis` |
+| `errors/` | `code`、`error` |
 | `util/` | `util`、`base64image`、`conv`、`empty`、`jwt`、`meta`、`mode`、`page`、`ptr`、`rand`、`tag`、`uid`、`valid` |
 | 根包 | `excel`（Excel 模板生成）、`log`（日志）、`pool`（SQLite 连接池）、`tcp`（TCP 服务端）、`ws`（WebSocket 服务端）、`mqtt/client`（MQTT 客户端） |
 
@@ -63,6 +64,7 @@ go get github.com/black1552/go-utils@v1.4.1
 | `nosql/redis` | 纯标准库 Redis 客户端（RESP2/3、连接池、全部命令组、发布订阅、集群/哨兵、适配器接口） |
 | `excel` | 基于 excelize 的 Excel 模板创建、表头写入、下拉列与居中样式 |
 | `util/conv` | 任意类型转换，支持 struct/map/切片互转 |
+| `errors/error` / `errors/code` | 增强错误处理（错误码、调用栈、包装/解包、Cause/Equal/Is/As）与常用错误码 |
 | `util/base64image` | Base64 图片格式识别、解码与保存（支持 data URI） |
 | `util/valid` / `empty` / `page` / `rand` / `uid` / `jwt` / `ptr` | 校验、判空、分页、随机、UUID、JWT、指针工具 |
 
